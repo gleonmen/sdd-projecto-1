@@ -2,7 +2,7 @@
 // Ver research R1/R2 y data-model.md (reservations).
 import { courtName, type CourtId } from './courts.js';
 import type { Db } from './db.js';
-import { AppError } from './errors.js';
+import { appError } from './errors.js';
 import { blockEndUtc, blockLabel, hasStarted, isInWindow, isOpenHour } from './time.js';
 import { parseCourtId, parseDate, parseStartHour } from './validation.js';
 
@@ -36,9 +36,9 @@ export const createReservation = (db: Db, userId: number, input: unknown) => {
   const courtId = parseCourtId(body.courtId);
   const date = parseDate(body.date);
   const startHour = parseStartHour(body.startHour);
-  if (!isOpenHour(startHour)) throw new AppError('OUTSIDE_HOURS');
-  if (!isInWindow(date)) throw new AppError('OUT_OF_WINDOW');
-  if (hasStarted(date, startHour)) throw new AppError('PAST_SLOT');
+  if (!isOpenHour(startHour)) throw appError('OUTSIDE_HOURS');
+  if (!isInWindow(date)) throw appError('OUT_OF_WINDOW');
+  if (hasStarted(date, startHour)) throw appError('PAST_SLOT');
 
   // BEGIN IMMEDIATE: toma el bloqueo de escritura antes de leer, ninguna otra conexión
   // puede intercalar una escritura entre la comprobación y el INSERT (research R1).
@@ -46,19 +46,19 @@ export const createReservation = (db: Db, userId: number, input: unknown) => {
     const slotTaken = db
       .prepare("SELECT 1 FROM reservations WHERE court_id = ? AND date = ? AND start_hour = ? AND status = 'vigente'")
       .get(courtId, date, startHour);
-    if (slotTaken) throw new AppError('SLOT_TAKEN');
+    if (slotTaken) throw appError('SLOT_TAKEN');
 
     const overlap = db
       .prepare("SELECT 1 FROM reservations WHERE user_id = ? AND date = ? AND start_hour = ? AND status = 'vigente'")
       .get(userId, date, startHour);
-    if (overlap) throw new AppError('USER_OVERLAP');
+    if (overlap) throw appError('USER_OVERLAP');
 
     const now = Date.now();
     const vigentes = db
       .prepare("SELECT date, start_hour AS startHour FROM reservations WHERE user_id = ? AND status = 'vigente'")
       .all(userId) as { date: string; startHour: number }[];
     const active = vigentes.filter((r) => now < blockEndUtc(r.date, r.startHour)).length;
-    if (active >= MAX_ACTIVE) throw new AppError('MAX_ACTIVE');
+    if (active >= MAX_ACTIVE) throw appError('MAX_ACTIVE');
 
     const { lastInsertRowid } = db
       .prepare(
@@ -73,7 +73,7 @@ export const createReservation = (db: Db, userId: number, input: unknown) => {
     return toDto({ id, courtId, date, startHour });
   } catch (err) {
     const code = uniqueIndexOf(err);
-    if (code) throw new AppError(code); // red de seguridad: índices únicos parciales
+    if (code) throw appError(code); // red de seguridad: índices únicos parciales
     throw err;
   }
 };
@@ -103,8 +103,8 @@ export const cancelReservation = (db: Db, userId: number, id: number) => {
     const row = db
       .prepare("SELECT date, start_hour AS startHour FROM reservations WHERE id = ? AND user_id = ? AND status = 'vigente'")
       .get(id, userId) as { date: string; startHour: number } | undefined;
-    if (!row) throw new AppError('RESERVATION_NOT_FOUND');
-    if (hasStarted(row.date, row.startHour)) throw new AppError('ALREADY_STARTED');
+    if (!row) throw appError('RESERVATION_NOT_FOUND');
+    if (hasStarted(row.date, row.startHour)) throw appError('ALREADY_STARTED');
     db.prepare("UPDATE reservations SET status = 'cancelada', cancelled_at = ? WHERE id = ?").run(Date.now(), id);
   }).immediate();
 };

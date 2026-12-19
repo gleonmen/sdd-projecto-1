@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createSession, destroySession, loginUser, registerUser, requireSession } from './auth.js';
 import { COURTS, getAvailability } from './courts.js';
 import { openDb, type Db } from './db.js';
-import { AppError, toErrorBody } from './errors.js';
+import { appError, isAppError, toErrorBody } from './errors.js';
 import { cancelReservation, createReservation, listMyReservations } from './reservations.js';
 import { isInWindow } from './time.js';
 import { parseCourtId, parseDate, parseId } from './validation.js';
@@ -17,7 +17,7 @@ export const createApp = (db: Db) => {
 
   // Los POST solo aceptan JSON (research R5: bloquea formularios entre sitios).
   app.use('/api', (req, _res, next) => {
-    if (req.method === 'POST' && !req.is('application/json')) throw new AppError('INVALID_REQUEST');
+    if (req.method === 'POST' && !req.is('application/json')) throw appError('INVALID_REQUEST');
     next();
   });
 
@@ -50,7 +50,7 @@ export const createApp = (db: Db) => {
   app.get('/api/courts/:courtId/availability', auth, (req, res) => {
     const courtId = parseCourtId(req.params.courtId);
     const date = parseDate(req.query.date);
-    if (!isInWindow(date)) throw new AppError('OUT_OF_WINDOW');
+    if (!isInWindow(date)) throw appError('OUT_OF_WINDOW');
     res.json(getAvailability(db, courtId, date));
   });
 
@@ -68,11 +68,11 @@ export const createApp = (db: Db) => {
   });
 
   app.use('/api', () => {
-    throw new AppError('INVALID_REQUEST');
+    throw appError('INVALID_REQUEST');
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (err instanceof AppError) {
+    if (isAppError(err)) {
       res.status(err.status).json(toErrorBody(err.code));
       return;
     }

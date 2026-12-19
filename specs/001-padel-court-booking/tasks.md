@@ -83,6 +83,7 @@ Documentos de referencia, citados por nombre en las tareas:
   - Ante cualquier otro error, lanzar un `ApiError` con el `code` y el `message` del servidor.
   - Ante un error de red o de JSON, lanzar el mensaje genérico de `INTERNAL`. Nunca mostrar texto técnico (FR-020).
   Archivo: frontend/src/api.ts
+  - Nota (corrección del PR #7): un 401 `UNAUTHENTICATED` ya no navega desde `apiFetch`; marca la sesión como cerrada (`setUser(null)`) y `RequireAuth` redirige a `/login` desde las rutas protegidas. La consulta inicial de sesión usa `authRedirect: false`, así `/login` y `/registro` no redirigen. Regresión cubierta en `frontend/tests/App.test.tsx`.
 - [X] T016 [P] Crear el componente `ConfirmDialog` (props `open`, `title`, `message`, `confirmLabel`, `onConfirm` asíncrono, `onCancel`). Debe ser accesible (`role="dialog"`, `aria-modal`, foco en el botón de confirmar, Esc cancela). El botón "Confirmar" se deshabilita mientras `onConfirm` está pendiente, para evitar el doble envío. Archivo: frontend/src/components/ConfirmDialog.tsx
 - [X] T017 [P] Probar `ConfirmDialog`: confirmar llama a `onConfirm` una sola vez aunque se haga doble clic; cancelar y Esc llaman a `onCancel` sin llamar a `onConfirm`. Archivo: frontend/tests/ConfirmDialog.test.tsx
 - [X] T018 [P] Crear `CourtsPage`: lista las 5 canchas desde `GET /api/courts`, cada una enlazada a `/canchas/:courtId`. Archivo: frontend/src/pages/CourtsPage.tsx
@@ -328,3 +329,10 @@ Task: "T035 [US3] Prueba de concurrencia en backend/tests/concurrency.test.ts + 
 - Hacer commit al terminar cada tarea o grupo lógico; detenerse en cada checkpoint para validar.
 - Toda la validación se repite en el servidor; la del cliente es solo de apoyo (FR-019).
 - No agregar nada fuera de spec.md (Principio VI). Si aparece una falla lógica, detenerse y actualizar spec.md primero.
+
+---
+
+## Phase 9: Convergence
+
+- [X] T055 CRITICAL: Reemplazar las clases `AppError` (backend/src/errors.ts) y `ApiError` (frontend/src/types.ts) por funciones que creen el error (`appError(code)` / `apiError(code, message, status)`) y guardas de tipo (`isAppError` / `isApiError`), actualizar sus usos en backend/src/*.ts, frontend/src/api.ts y las páginas, sin cambiar códigos, mensajes ni cuerpos del contrato, y volver a ejecutar `npm test` per Constitution IV (contradicts)
+- [X] T056 Registrar la corrección del registro (PR #7) en el plan y las tareas: agregar `frontend/tests/App.test.tsx` a la estructura de plan.md y anotar en T015 que un 401 `UNAUTHENTICATED` marca la sesión como cerrada y `RequireAuth` redirige a `/login` (la consulta inicial de sesión usa `authRedirect: false`) per plan: estructura del proyecto (unrequested)

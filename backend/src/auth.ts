@@ -4,7 +4,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import type { NextFunction, Request, Response } from 'express';
 import type { Db } from './db.js';
-import { AppError } from './errors.js';
+import { appError } from './errors.js';
 import { parseEmail, parsePassword } from './validation.js';
 
 const scrypt = promisify(scryptCb) as (pwd: string, salt: Buffer, keylen: number) => Promise<Buffer>;
@@ -66,7 +66,7 @@ export const registerUser = async (db: Db, rawEmail: unknown, rawPassword: unkno
       .run(email, passwordHash, Date.now());
     return { id: Number(lastInsertRowid), email };
   } catch (err) {
-    if (isUniqueViolation(err)) throw new AppError('EMAIL_TAKEN');
+    if (isUniqueViolation(err)) throw appError('EMAIL_TAKEN');
     throw err;
   }
 };
@@ -75,7 +75,7 @@ export const registerUser = async (db: Db, rawEmail: unknown, rawPassword: unkno
 
 export const loginUser = async (db: Db, rawEmail: unknown, rawPassword: unknown): Promise<SessionUser> => {
   if (typeof rawEmail !== 'string' || typeof rawPassword !== 'string') {
-    throw new AppError('INVALID_CREDENTIALS');
+    throw appError('INVALID_CREDENTIALS');
   }
   const email = rawEmail.trim().toLowerCase();
   const now = Date.now();
@@ -86,7 +86,7 @@ export const loginUser = async (db: Db, rawEmail: unknown, rawPassword: unknown)
   const attempt = db
     .prepare('SELECT failed_count AS failedCount, locked_until AS lockedUntil FROM login_attempts WHERE email = ?')
     .get(email) as { failedCount: number; lockedUntil: number | null } | undefined;
-  if (attempt?.lockedUntil && attempt.lockedUntil > now) throw new AppError('TOO_MANY_ATTEMPTS');
+  if (attempt?.lockedUntil && attempt.lockedUntil > now) throw appError('TOO_MANY_ATTEMPTS');
 
   const user = db.prepare('SELECT id, email, password_hash AS passwordHash FROM users WHERE email = ?').get(email) as
     | { id: number; email: string; passwordHash: string }
@@ -111,9 +111,9 @@ export const loginUser = async (db: Db, rawEmail: unknown, rawPassword: unknown)
     .get(email) as { failedCount: number };
   if (row.failedCount >= MAX_FAILED_ATTEMPTS) {
     db.prepare('UPDATE login_attempts SET locked_until = ? WHERE email = ?').run(Date.now() + LOCK_MS, email);
-    throw new AppError('TOO_MANY_ATTEMPTS');
+    throw appError('TOO_MANY_ATTEMPTS');
   }
-  throw new AppError('INVALID_CREDENTIALS');
+  throw appError('INVALID_CREDENTIALS');
 };
 
 // ---------- Sesiones ----------
@@ -159,7 +159,7 @@ export const destroySession = (db: Db, req: Request, res: Response) => {
 
 export const requireSession = (db: Db) => (req: Request, _res: Response, next: NextFunction) => {
   const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
-  if (!token) throw new AppError('UNAUTHENTICATED');
+  if (!token) throw appError('UNAUTHENTICATED');
   const tokenHash = sha256(token);
   const row = db
     .prepare(
@@ -168,11 +168,11 @@ export const requireSession = (db: Db) => (req: Request, _res: Response, next: N
         WHERE s.token_hash = ?`,
     )
     .get(tokenHash) as { lastActivityAt: number; id: number; email: string } | undefined;
-  if (!row) throw new AppError('UNAUTHENTICATED');
+  if (!row) throw appError('UNAUTHENTICATED');
   const now = Date.now();
   if (now - row.lastActivityAt >= SESSION_IDLE_MS) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
-    throw new AppError('UNAUTHENTICATED');
+    throw appError('UNAUTHENTICATED');
   }
   db.prepare('UPDATE sessions SET last_activity_at = ? WHERE token_hash = ?').run(now, tokenHash);
   req.user = { id: row.id, email: row.email };

@@ -38,13 +38,15 @@ export interface MyReservations {
   history: Reservation[];
 }
 
-export class ApiError extends Error {
+// Errores de la API como objetos Error con code/status, sin clases (Principio IV).
+export interface ApiError extends Error {
   readonly code: string;
   readonly status: number;
-
-  constructor(code: string, message: string, status: number) {
-    super(message);
-    this.code = code;
-    this.status = status;
-  }
+  readonly isApiError: true;
 }
+
+export const apiError = (code: string, message: string, status: number): ApiError =>
+  Object.assign(new Error(message), { code, status, isApiError: true as const });
+
+export const isApiError = (err: unknown): err is ApiError =>
+  typeof err === 'object' && err !== null && (err as { isApiError?: unknown }).isApiError === true;
