@@ -3,7 +3,7 @@ import { ApiError } from './types';
 
 export const GENERIC_ERROR = 'Ocurrió un error inesperado. Intenta de nuevo más tarde.';
 
-/** Se reemplaza desde App para navegar con React Router; por defecto recarga en /login. */
+/** Lo reemplaza SessionProvider (marca la sesión como cerrada); por defecto recarga en /login. */
 let onUnauthenticated = () => {
   if (window.location.pathname !== '/login') window.location.assign('/login');
 };
@@ -12,7 +12,10 @@ export const setUnauthenticatedHandler = (handler: () => void) => {
   onUnauthenticated = handler;
 };
 
-export const apiFetch = async <T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> => {
+export const apiFetch = async <T>(
+  path: string,
+  options: { method?: string; body?: unknown; authRedirect?: boolean } = {},
+): Promise<T> => {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -38,7 +41,7 @@ export const apiFetch = async <T>(path: string, options: { method?: string; body
     const err = (data as { error?: { code?: string; message?: string } })?.error;
     const code = typeof err?.code === 'string' ? err.code : 'INTERNAL';
     const message = typeof err?.message === 'string' ? err.message : GENERIC_ERROR;
-    if (res.status === 401 && code === 'UNAUTHENTICATED') onUnauthenticated();
+    if (res.status === 401 && code === 'UNAUTHENTICATED' && options.authRedirect !== false) onUnauthenticated();
     throw new ApiError(code, message, res.status);
   }
   return data as T;
