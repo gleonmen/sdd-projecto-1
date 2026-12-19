@@ -6,11 +6,16 @@
 
 **Status**: Draft
 
-**Clarifications (2026-12-18)**: Máximo 2 reservas activas por usuario (permite 2 horas seguidas con 2 reservas independientes). Ventana de reserva de 7 días (hoy + 6 días siguientes).
-
 **Input**: User description: "Autenticación de usuarios con correo y contraseña; exploración de las 5 canchas fijas (Laureles, El Poblado, Belén, Robledo, Envigado) con calendario y grilla de 24 bloques de 1 hora marcados como Disponible/Reservado; un usuario solo puede tener una reserva activa a la vez; creación de reservas por bloque entero con re-validación de disponibilidad antes de confirmar (prevención de colisión) y sin reservas en el pasado; panel 'Mis Reservas' con reservas futuras e historial, mostrando cancha, fecha y hora, y cancelación de reservas futuras con confirmación. Non-goals: pagos, panel de administración de canchas, notificaciones externas, reservas de más de 1 hora en un solo clic."
 
+> Nota: el límite de "una reserva activa" del texto original fue reemplazado en la clarificación del 2026-12-18 por un máximo de 2 (FR-018).
+
 ## Clarifications
+
+### Session 2026-12-18
+
+- Q: ¿Cuántas reservas activas puede tener un usuario a la vez? → A: Máximo 2 (permite 2 horas seguidas con 2 reservas independientes).
+- Q: ¿Con cuánta anticipación se puede reservar? → A: Ventana de 7 días (hoy + 6 días siguientes).
 
 ### Session 2026-12-19
 
@@ -101,7 +106,7 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 
 ### Edge Cases
 
-- **Bloque en curso**: si son las 14:20, el bloque 14:00–15:00 ya inició y no puede reservarse ni cancelarse; se considera pasado a efectos de reserva.
+- **Bloque en curso**: si son las 14:20, el bloque 14:00–15:00 ya inició y no puede reservarse ni cancelarse (FR-017, FR-024).
 - **Reserva que termina**: una reserva deja de ser "activa" cuando su hora de fin llega; a partir de ese momento libera un cupo del máximo de 2 y pasa al historial. Si la reserva ya inició pero no ha terminado, sigue contando como activa pero ya no es cancelable.
 - **Último bloque del día**: el bloque 23:00–24:00 termina a las 00:00 del día siguiente y se muestra en la fecha en que inicia.
 - **Colisión al confirmar**: si el bloque se ocupó entre que el usuario lo vio y confirmó, la reserva se rechaza y la grilla se refresca para mostrar el estado real.
@@ -168,7 +173,7 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **Usuario**: Persona registrada que reserva canchas. Atributos: correo electrónico (único), credencial de contraseña protegida, fecha de registro.
 - **Cancha**: Una de las 5 canchas fijas del club. Atributos: identificador, nombre. Catálogo inmutable.
 - **Reserva**: Ocupación de una cancha durante un bloque de 1 hora por un usuario. Atributos: usuario, cancha, fecha, hora de inicio (en punto; la hora de fin es inicio + 1 h), estado (vigente / cancelada), fecha de creación. Restricciones: no puede haber dos reservas vigentes para la misma cancha, fecha y hora; un usuario no puede tener más de 2 reservas activas ni dos reservas vigentes en la misma fecha y hora (en cualquier cancha).
-- **Bloque horario**: Concepto derivado (no almacenado) que representa una hora entera de un día para una cancha; su estado (Disponible / Reservado / Pasado) se calcula a partir de las reservas y la hora actual.
+- **Bloque horario**: Concepto derivado (no almacenado) que representa una hora entera de un día para una cancha; su estado (Disponible / Reservado) y si es seleccionable (no lo es si ya está reservado o si su hora de inicio ya llegó) se calculan a partir de las reservas y la hora actual.
 
 ## Success Criteria *(mandatory)*
 
@@ -187,7 +192,6 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - Todas las canchas están en Medellín y área metropolitana; todas las fechas y horas se interpretan en la zona horaria de Colombia (UTC−5, sin horario de verano).
 - Las canchas pueden reservarse las 24 horas del día; no hay horario de cierre ni días bloqueados en esta iteración.
 - Sin sesión, una persona puede ver como máximo el nombre de las 5 canchas y las pantallas de registro/inicio de sesión; la grilla de disponibilidad requiere sesión.
-- Un bloque se considera "pasado" en cuanto llega su hora de inicio; no se puede reservar ni cancelar un bloque en curso.
 - No hay verificación de correo ni recuperación de contraseña en esta iteración (no hay notificaciones externas).
 - Las reservas canceladas no se muestran en el historial; el historial solo contiene reservas que llegaron a realizarse.
 - El pago se gestiona presencialmente en el club; no se registra estado de pago.

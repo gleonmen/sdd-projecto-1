@@ -1,27 +1,21 @@
 <!--
 Sync Impact Report
 ==================
-Version change: (plantilla sin ratificar) → 1.0.0
-Principios definidos (desde placeholders de plantilla):
-  - [PRINCIPLE_1_NAME] → I. Catálogo Cerrado de Canchas
-  - [PRINCIPLE_2_NAME] → II. Prevención de Colisiones (NO NEGOCIABLE)
-  - [PRINCIPLE_3_NAME] → III. Autenticación Obligatoria
-  - [PRINCIPLE_4_NAME] → IV. Simplicidad y Estructura Plana
-  - [PRINCIPLE_5_NAME] → V. Errores Amigables y HTTP Semántico
-  - (nuevo)            → VI. Spec como Fuente de la Verdad (Cero Código Sombra)
-Secciones añadidas:
-  - Stack Tecnológico (SECTION_2)
-  - Estilo de Código y Nomenclatura (SECTION_3)
-  - Governance completada
+Version change: 1.0.0 → 1.0.1 (PATCH: aclaraciones, sin redefinir principios)
+Principios modificados (sin cambio de título):
+  - I. Catálogo Cerrado de Canchas: ortografía "Cancha Belen" → "Cancha Belén".
+  - V. Errores Amigables y HTTP Semántico: se aclara que, además de 400/401/409/500,
+    se permiten otros códigos HTTP semánticos estándar justificados por spec.md
+    (en particular 404 y 429).
+  - II. Prevención de Colisiones: se precisa que los bloques son de 60 minutos y la
+    operación es de 24 h (resuelve TODO(BLOCK_DURATION), fijado por spec 001).
+Secciones añadidas: ninguna
 Secciones eliminadas: ninguna
-Templates revisados (no modificados por este comando; leen la constitución en tiempo de ejecución):
-  - .specify/templates/plan-template.md      ✅ sin cambios requeridos (Constitution Check dinámico)
+Templates revisados (no modificados; leen la constitución en tiempo de ejecución):
+  - .specify/templates/plan-template.md      ✅ sin cambios requeridos
   - .specify/templates/spec-template.md      ✅ sin cambios requeridos
   - .specify/templates/tasks-template.md     ✅ sin cambios requeridos
-TODOs diferidos:
-  - TODO(BLOCK_DURATION): "formato de 24 horas" se interpreta como reloj de 24h (00:00–23:59).
-    La duración de cada bloque de reserva (p. ej. 60 o 90 min) y el horario de operación
-    deben definirse en spec.md.
+TODOs diferidos: ninguno (TODO(BLOCK_DURATION) resuelto)
 -->
 
 # Sistema de Reservas de Pádel Constitution
@@ -37,7 +31,7 @@ El sistema MUST manejar exactamente 5 canchas fijas y ninguna otra:
 
 - Cancha Laureles
 - Cancha El Poblado
-- Cancha Belen
+- Cancha Belén
 - Cancha Robledo
 - Cancha Envigado
 
@@ -58,7 +52,8 @@ horario.
   transacción SQLite) para impedir condiciones de carrera.
 - Dos reservas de la misma cancha MUST NOT solaparse en el tiempo.
 - Un intento de reserva sobre un horario ocupado MUST responder 409 Conflict.
-- Las reservas operan con reloj de 24 horas (00:00–23:59).
+- Las reservas operan con reloj de 24 horas (00:00–23:59), en bloques de 60 minutos que
+  empiezan en hora en punto, las 24 horas del día (definido en spec.md).
 
 **Rationale**: El double-booking es el único fallo que invalida por completo el propósito
 del sistema.
@@ -90,6 +85,10 @@ MUST redirigir al inicio de sesión.
 - **Backend**: MUST retornar códigos HTTP semánticos: 400 (petición inválida),
   401 (no autenticado), 409 (conflicto de reserva). Los errores inesperados responden 500
   con un mensaje genérico, sin detalles internos.
+- Se permiten otros códigos HTTP semánticos estándar cuando un requisito de `spec.md` los
+  justifique, en particular 404 (recurso inexistente o ajeno, sin revelar su existencia) y
+  429 (demasiados intentos). Nunca deben usarse para sustituir a 400, 401 o 409 en los casos
+  que este principio les asigna.
 
 **Rationale**: Contratos predecibles para el frontend y una experiencia de usuario clara.
 
@@ -139,4 +138,4 @@ Cualquier dependencia adicional MUST estar justificada por un requisito de `spec
   especialmente los Principios II (colisiones) y III (autenticación). Cualquier
   complejidad adicional MUST justificarse explícitamente en el plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-18 | **Last Amended**: 2026-12-18
+**Version**: 1.0.1 | **Ratified**: 2026-12-18 | **Last Amended**: 2026-12-19
