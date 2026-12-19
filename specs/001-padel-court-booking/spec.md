@@ -8,7 +8,7 @@
 
 **Input**: User description: "Autenticación de usuarios con correo y contraseña; exploración de las 5 canchas fijas (Laureles, El Poblado, Belén, Robledo, Envigado) con calendario y grilla de 24 bloques de 1 hora marcados como Disponible/Reservado; un usuario solo puede tener una reserva activa a la vez; creación de reservas por bloque entero con re-validación de disponibilidad antes de confirmar (prevención de colisión) y sin reservas en el pasado; panel 'Mis Reservas' con reservas futuras e historial, mostrando cancha, fecha y hora, y cancelación de reservas futuras con confirmación. Non-goals: pagos, panel de administración de canchas, notificaciones externas, reservas de más de 1 hora en un solo clic."
 
-> Nota: el límite de "una reserva activa" del texto original fue reemplazado en la clarificación del 2026-12-18 por un máximo de 2 (FR-018).
+> Nota: el límite de "una reserva activa" del texto original fue reemplazado en la clarificación del 2026-12-18 por un máximo de 2 (FR-018). La grilla de 24 bloques fue reemplazada el 2026-12-19 por el horario de atención de 06:00 a 21:00 (FR-010, FR-028).
 
 ## Clarifications
 
@@ -22,6 +22,7 @@
 - Q: ¿Puede un usuario tener sus 2 reservas activas en el mismo horario pero en canchas distintas? → A: No; el servidor rechaza una reserva que coincide en fecha y hora con otra reserva activa del mismo usuario.
 - Q: ¿Después de cuánto tiempo sin actividad debe expirar la sesión? → A: 2 horas de inactividad.
 - Q: ¿Debe el sistema limitar los intentos fallidos de inicio de sesión? → A: Sí; tras 5 intentos fallidos seguidos para un mismo correo, se bloquea el inicio de sesión de ese correo por 15 minutos.
+- Q: ¿Cuál es el horario de atención para reservar? → A: De 06:00 a 21:00 (cierre a las 9 pm): 15 bloques por día, de 06:00–07:00 a 20:00–21:00. La grilla muestra solo esos bloques.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -47,7 +48,7 @@ Una persona que quiere jugar pádel crea una cuenta con su correo electrónico y
 
 ### User Story 2 - Consultar disponibilidad de una cancha (Priority: P1)
 
-Un usuario con sesión activa elige una de las 5 canchas, selecciona una fecha en un calendario y ve la grilla de 24 bloques de 1 hora (00:00–01:00 hasta 23:00–24:00) con cada bloque marcado claramente como "Disponible" o "Reservado".
+Un usuario con sesión activa elige una de las 5 canchas, selecciona una fecha en un calendario y ve la grilla de los 15 bloques de 1 hora del horario de atención (06:00–07:00 hasta 20:00–21:00) con cada bloque marcado claramente como "Disponible" o "Reservado".
 
 **Why this priority**: Es la información que el usuario necesita para decidir cuándo jugar; sin ella no se puede reservar.
 
@@ -56,7 +57,7 @@ Un usuario con sesión activa elige una de las 5 canchas, selecciona una fecha e
 **Acceptance Scenarios**:
 
 1. **Given** un usuario con sesión activa, **When** abre la vista de canchas, **Then** ve exactamente las 5 canchas: Cancha Laureles, Cancha El Poblado, Cancha Belén, Cancha Robledo y Cancha Envigado.
-2. **Given** un usuario que eligió una cancha, **When** selecciona una fecha en el calendario, **Then** ve 24 bloques de 1 hora para esa cancha y fecha.
+2. **Given** un usuario que eligió una cancha, **When** selecciona una fecha en el calendario, **Then** ve los 15 bloques de 1 hora del horario de atención (06:00–07:00 a 20:00–21:00) para esa cancha y fecha, y ningún bloque fuera de ese horario.
 3. **Given** un bloque con una reserva vigente (de cualquier usuario), **When** se muestra la grilla, **Then** ese bloque aparece como "Reservado" sin revelar quién lo reservó.
 4. **Given** un bloque sin reserva vigente y cuya hora de inicio aún no ha llegado, **When** se muestra la grilla, **Then** aparece como "Disponible" y es seleccionable.
 5. **Given** la fecha de hoy, **When** se muestra la grilla, **Then** los bloques cuya hora de inicio ya pasó aparecen como no seleccionables.
@@ -80,7 +81,7 @@ Un usuario con sesión activa selecciona un bloque "Disponible" y confirma la re
 7. **Given** un usuario con 1 reserva activa de 14:00–15:00 en una cancha, **When** reserva el bloque 15:00–16:00 de la misma cancha, **Then** la reserva se crea y el usuario queda con 2 horas seguidas mediante 2 reservas independientes.
 8. **Given** un usuario con 1 reserva activa de 14:00–15:00 en Cancha Laureles, **When** intenta reservar 14:00–15:00 de la misma fecha en Cancha Belén, **Then** se rechaza con el mensaje "Ya tienes una reserva en este horario".
 4. **Given** un bloque cuya hora de inicio ya pasó, **When** un usuario intenta reservarlo (incluso forzando la petición), **Then** se rechaza con el mensaje "No puedes reservar en un horario que ya pasó".
-5. **Given** una petición de reserva que no corresponde a un bloque entero de 1 hora o a una de las 5 canchas, **When** se envía, **Then** se rechaza como petición inválida con un mensaje amigable.
+5. **Given** una petición de reserva que no corresponde a un bloque entero de 1 hora dentro del horario de atención o a una de las 5 canchas, **When** se envía, **Then** se rechaza como petición inválida con un mensaje amigable.
 6. **Given** un usuario que seleccionó un bloque, **When** cancela el diálogo de confirmación, **Then** no se crea ninguna reserva.
 
 ---
@@ -108,7 +109,8 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 
 - **Bloque en curso**: si son las 14:20, el bloque 14:00–15:00 ya inició y no puede reservarse ni cancelarse (FR-017, FR-024).
 - **Reserva que termina**: una reserva deja de ser "activa" cuando su hora de fin llega; a partir de ese momento libera un cupo del máximo de 2 y pasa al historial. Si la reserva ya inició pero no ha terminado, sigue contando como activa pero ya no es cancelable.
-- **Último bloque del día**: el bloque 23:00–24:00 termina a las 00:00 del día siguiente y se muestra en la fecha en que inicia.
+- **Último bloque del día**: el bloque 20:00–21:00 es el último; a partir de las 20:00 de hoy ya no quedan bloques seleccionables y el usuario debe elegir otro día de la ventana.
+- **Fuera del horario de atención**: una petición de reserva para un bloque que empieza antes de las 06:00 o a las 21:00 o después se rechaza como petición inválida (FR-028).
 - **Colisión al confirmar**: si el bloque se ocupó entre que el usuario lo vio y confirmó, la reserva se rechaza y la grilla se refresca para mostrar el estado real.
 - **Cancelación simultánea**: si un usuario cancela un bloque mientras otro lo está mirando, el segundo lo verá "Disponible" al refrescar o al intentar reservar.
 - **Sesión expirada a mitad de flujo**: si la sesión expira antes de confirmar, la reserva no se crea y el usuario es redirigido al inicio de sesión.
@@ -137,14 +139,14 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 
 - **FR-008**: El sistema MUST ofrecer exactamente 5 canchas fijas: Cancha Laureles, Cancha El Poblado, Cancha Belén, Cancha Robledo y Cancha Envigado. No existe forma de crear, editar ni eliminar canchas desde la aplicación.
 - **FR-009**: El usuario MUST poder elegir una cancha y una fecha mediante un calendario; las fechas pasadas y las posteriores a la ventana de reserva (FR-026) MUST NOT poder seleccionarse.
-- **FR-010**: Para la cancha y fecha elegidas, el sistema MUST mostrar 24 bloques de 1 hora, de 00:00–01:00 a 23:00–24:00.
+- **FR-010**: Para la cancha y fecha elegidas, el sistema MUST mostrar los 15 bloques de 1 hora del horario de atención (FR-028), de 06:00–07:00 a 20:00–21:00, y ningún bloque fuera de ese horario.
 - **FR-011**: Cada bloque MUST mostrarse claramente como "Disponible" o "Reservado"; los bloques cuya hora de inicio ya pasó MUST mostrarse como no seleccionables.
 - **FR-012**: La grilla MUST NOT revelar la identidad de quien reservó un bloque.
 
 **Creación de reservas**
 
 - **FR-013**: El usuario MUST poder seleccionar un bloque "Disponible" y confirmarlo explícitamente para crear la reserva.
-- **FR-014**: Cada reserva MUST cubrir exactamente un bloque entero de 1 hora que empieza en hora en punto, en una de las 5 canchas.
+- **FR-014**: Cada reserva MUST cubrir exactamente un bloque entero de 1 hora que empieza en hora en punto, dentro del horario de atención (FR-028), en una de las 5 canchas.
 - **FR-015**: Al confirmar, el sistema MUST volver a verificar que el bloque sigue libre y crear la reserva como una sola operación indivisible, de modo que dos reservas vigentes de la misma cancha nunca coincidan en el mismo bloque, ni siquiera ante confirmaciones simultáneas.
 - **FR-016**: Si el bloque ya fue tomado, el sistema MUST rechazar la reserva como conflicto con el mensaje "La cancha ya fue reservada en este horario" y mostrar la disponibilidad actualizada.
 - **FR-017**: El sistema MUST rechazar reservas cuyo bloque ya haya iniciado, validándolo en el servidor y no solo en la interfaz.
@@ -163,6 +165,10 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 **Alcance de fechas**
 
 - **FR-026**: El usuario MUST poder reservar solo dentro de una ventana de 7 días: hoy y los 6 días siguientes (hora de Colombia). El servidor MUST rechazar como petición inválida cualquier reserva fuera de esa ventana, con un mensaje amigable.
+
+**Horario de atención**
+
+- **FR-028**: El horario de atención MUST ser de 06:00 a 21:00 (hora de Colombia), todos los días: los bloques reservables empiezan entre las 06:00 y las 20:00. El servidor MUST rechazar como petición inválida, con un mensaje amigable, cualquier reserva cuyo bloque empiece fuera de ese rango.
 
 **Solapamiento por usuario**
 
@@ -183,14 +189,14 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **SC-002**: Un usuario nuevo completa registro y primera reserva en menos de 3 minutos.
 - **SC-003**: Un usuario con sesión activa ve la disponibilidad de una cancha y fecha en menos de 2 segundos tras seleccionarla.
 - **SC-004**: El 90 % de los usuarios de prueba identifica correctamente, en su primer intento, qué bloques están disponibles y cuáles reservados.
-- **SC-005**: El 100 % de los intentos de reservar en el pasado, fuera de la ventana de 7 días, por encima del máximo de 2 reservas activas, en un horario donde el usuario ya tiene otra reserva, sin sesión, con un correo bloqueado por intentos fallidos, sobre canchas inexistentes o sobre reservas ajenas es rechazado sin alterar datos.
+- **SC-005**: El 100 % de los intentos de reservar en el pasado, fuera de la ventana de 7 días, por encima del máximo de 2 reservas activas, fuera del horario de atención, en un horario donde el usuario ya tiene otra reserva, sin sesión, con un correo bloqueado por intentos fallidos, sobre canchas inexistentes o sobre reservas ajenas es rechazado sin alterar datos.
 - **SC-006**: Un usuario cancela una reserva futura en menos de 30 segundos, y el bloque aparece como "Disponible" para otros usuarios en su siguiente consulta.
 - **SC-007**: Ningún mensaje de error mostrado al usuario contiene detalles técnicos internos.
 
 ## Assumptions
 
 - Todas las canchas están en Medellín y área metropolitana; todas las fechas y horas se interpretan en la zona horaria de Colombia (UTC−5, sin horario de verano).
-- Las canchas pueden reservarse las 24 horas del día; no hay horario de cierre ni días bloqueados en esta iteración.
+- Todas las canchas comparten el mismo horario de atención, de 06:00 a 21:00, todos los días; no hay días bloqueados ni horarios distintos por cancha en esta iteración.
 - Sin sesión, una persona puede ver como máximo el nombre de las 5 canchas y las pantallas de registro/inicio de sesión; la grilla de disponibilidad requiere sesión.
 - No hay verificación de correo ni recuperación de contraseña en esta iteración (no hay notificaciones externas).
 - Las reservas canceladas no se muestran en el historial; el historial solo contiene reservas que llegaron a realizarse.

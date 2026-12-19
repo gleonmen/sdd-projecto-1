@@ -4,7 +4,7 @@
 
 - Base: `/api`. Cuerpos en JSON (`Content-Type: application/json`). Los `POST` sin ese tipo de contenido responden 400.
 - Autenticación: cookie `sid` (`HttpOnly`, `SameSite=Lax`), ver `research.md` R5. Los endpoints marcados con 🔒 responden **401** sin una sesión válida o con la sesión expirada (FR-006, FR-006a).
-- Fechas en `YYYY-MM-DD` y horas como entero `startHour` (0–23), siempre en hora de Colombia.
+- Fechas en `YYYY-MM-DD` y horas como entero `startHour`, siempre en hora de Colombia. Los bloques reservables empiezan entre las 6 y las 20 (horario de atención 06:00–21:00, FR-028).
 
 ## Formato de error (todas las respuestas 4xx/5xx)
 
@@ -20,6 +20,7 @@
 | 400 | `INVALID_EMAIL` | "Ingresa un correo electrónico válido." | FR-002 |
 | 400 | `WEAK_PASSWORD` | "La contraseña debe tener al menos 8 caracteres." | FR-002 |
 | 400 | `PAST_SLOT` | "No puedes reservar en un horario que ya pasó" | FR-017 |
+| 400 | `OUTSIDE_HOURS` | "Solo puedes reservar entre las 06:00 y las 21:00." | FR-028 (`startHour` entero 0–23 pero fuera de 6–20) |
 | 400 | `OUT_OF_WINDOW` | "Solo puedes reservar desde hoy hasta 6 días después." | FR-026 |
 | 401 | `UNAUTHENTICATED` | "Tu sesión no está activa. Inicia sesión para continuar." | FR-006 |
 | 401 | `INVALID_CREDENTIALS` | "Correo o contraseña incorrectos" | FR-004 |
@@ -86,13 +87,13 @@ Según el supuesto de la spec, sin sesión solo se ven los nombres de las cancha
     "court": { "id": "belen", "name": "Cancha Belén" },
     "date": "2026-12-20",
     "blocks": [
-      { "startHour": 0,  "label": "00:00–01:00", "status": "disponible", "selectable": true },
+      { "startHour": 6,  "label": "06:00–07:00", "status": "disponible", "selectable": true },
       { "startHour": 14, "label": "14:00–15:00", "status": "reservado",  "selectable": false },
-      { "startHour": 23, "label": "23:00–24:00", "status": "disponible", "selectable": true }
+      { "startHour": 20, "label": "20:00–21:00", "status": "disponible", "selectable": true }
     ]
   }
   ```
-  Siempre trae 24 bloques ordenados por `startHour` (FR-010). En la fecha de hoy, los bloques ya iniciados vienen con `selectable: false` (FR-011). Nunca incluye datos de quién reservó (FR-012).
+  Siempre trae los 15 bloques del horario de atención (`startHour` 6 a 20), ordenados (FR-010, FR-028). En la fecha de hoy, los bloques ya iniciados vienen con `selectable: false` (FR-011). Nunca incluye datos de quién reservó (FR-012).
 - **400** `INVALID_REQUEST` (cancha inexistente o fecha mal formada) | `OUT_OF_WINDOW`
 - **401** `UNAUTHENTICATED`
 
@@ -109,7 +110,7 @@ Validaciones en el orden de `research.md` R2. La comprobación y la inserción s
   { "reservation": { "id": 42, "courtId": "belen", "courtName": "Cancha Belén",
                      "date": "2026-12-20", "startHour": 14, "label": "14:00–15:00" } }
   ```
-- **400** `INVALID_REQUEST` | `PAST_SLOT` | `OUT_OF_WINDOW`
+- **400** `INVALID_REQUEST` | `OUTSIDE_HOURS` | `PAST_SLOT` | `OUT_OF_WINDOW`
 - **401** `UNAUTHENTICATED`
 - **409** `SLOT_TAKEN` | `USER_OVERLAP` | `MAX_ACTIVE`. Ante `SLOT_TAKEN` el cliente vuelve a pedir la disponibilidad.
 

@@ -29,7 +29,10 @@ describe('POST /api/reservations (US3)', () => {
     });
     const grid = await request(ctx.app)
       .get('/api/courts/belen/availability').query({ date: TOMORROW }).set('Cookie', beto.cookie);
-    expect(grid.body.blocks[14]).toMatchObject({ status: 'reservado', selectable: false });
+    expect(grid.body.blocks.find((b: { startHour: number }) => b.startHour === 14)).toMatchObject({
+      status: 'reservado',
+      selectable: false,
+    });
   });
 
   it('rechaza el mismo bloque para otro usuario con SLOT_TAKEN (FR-016)', async () => {
@@ -90,6 +93,20 @@ describe('POST /api/reservations (US3)', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({ code: 'PAST_SLOT', message: 'No puedes reservar en un horario que ya pasó' });
     expect((await reserve(ana.cookie, { courtId: 'belen', date: TODAY, startHour: 15 })).status).toBe(201);
+  });
+
+  it('rechaza bloques fuera del horario de atención 06:00–21:00 (FR-028)', async () => {
+    for (const startHour of [0, 5, 21, 23]) {
+      const res = await reserve(ana.cookie, { courtId: 'belen', date: TOMORROW, startHour });
+      expect(res.status, String(startHour)).toBe(400);
+      expect(res.body.error).toEqual({
+        code: 'OUTSIDE_HOURS',
+        message: 'Solo puedes reservar entre las 06:00 y las 21:00.',
+      });
+    }
+    expect(countReservations(ctx.db)).toBe(0);
+    expect((await reserve(ana.cookie, { courtId: 'belen', date: TOMORROW, startHour: 6 })).status).toBe(201);
+    expect((await reserve(ana.cookie, { courtId: 'belen', date: TOMORROW, startHour: 20 })).status).toBe(201);
   });
 
   it('rechaza fechas fuera de la ventana (FR-026)', async () => {

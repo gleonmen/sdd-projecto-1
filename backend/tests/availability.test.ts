@@ -16,6 +16,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const block = (res: request.Response, startHour: number) =>
+  res.body.blocks.find((b: { startHour: number }) => b.startHour === startHour);
+
 const availability = (courtId: string, date: string, cookie = ana.cookie) =>
   request(ctx.app).get(`/api/courts/${courtId}/availability`).query({ date }).set('Cookie', cookie);
 
@@ -30,22 +33,24 @@ describe('GET /api/courts (público)', () => {
 });
 
 describe('GET /api/courts/:courtId/availability (US2)', () => {
-  it('devuelve 24 bloques ordenados con sus etiquetas (FR-010)', async () => {
+  it('devuelve los 15 bloques del horario de atención, ordenados (FR-010, FR-028)', async () => {
     const res = await availability('belen', '2026-12-21');
     expect(res.status).toBe(200);
     expect(res.body.court).toEqual({ id: 'belen', name: 'Cancha Belén' });
     expect(res.body.date).toBe('2026-12-21');
-    expect(res.body.blocks).toHaveLength(24);
-    expect(res.body.blocks.map((b: { startHour: number }) => b.startHour)).toEqual([...Array(24).keys()]);
-    expect(res.body.blocks[0].label).toBe('00:00–01:00');
-    expect(res.body.blocks[23].label).toBe('23:00–24:00');
+    expect(res.body.blocks).toHaveLength(15);
+    expect(res.body.blocks.map((b: { startHour: number }) => b.startHour)).toEqual(
+      Array.from({ length: 15 }, (_, i) => i + 6),
+    );
+    expect(res.body.blocks[0].label).toBe('06:00–07:00');
+    expect(res.body.blocks[14].label).toBe('20:00–21:00');
     expect(res.body.blocks.every((b: { status: string; selectable: boolean }) => b.status === 'disponible' && b.selectable)).toBe(true);
   });
 
   it('marca como reservado un bloque de otro usuario sin revelar quién (FR-011, FR-012)', async () => {
     insertReservation(ctx.db, { userId: beto.userId, courtId: 'belen', date: '2026-12-21', startHour: 18 });
     const res = await availability('belen', '2026-12-21');
-    expect(res.body.blocks[18]).toEqual({ startHour: 18, label: '18:00–19:00', status: 'reservado', selectable: false });
+    expect(block(res, 18)).toEqual({ startHour: 18, label: '18:00–19:00', status: 'reservado', selectable: false });
     expect(JSON.stringify(res.body)).not.toMatch(/beto|userId|user_id|email/);
   });
 
@@ -53,16 +58,16 @@ describe('GET /api/courts/:courtId/availability (US2)', () => {
     insertReservation(ctx.db, { userId: beto.userId, courtId: 'belen', date: '2026-12-21', startHour: 18, status: 'cancelada' });
     insertReservation(ctx.db, { userId: beto.userId, courtId: 'robledo', date: '2026-12-21', startHour: 19 });
     const res = await availability('belen', '2026-12-21');
-    expect(res.body.blocks[18].status).toBe('disponible');
-    expect(res.body.blocks[19].status).toBe('disponible');
+    expect(block(res, 18).status).toBe('disponible');
+    expect(block(res, 19).status).toBe('disponible');
   });
 
-  it('hoy a las 14:20 los bloques 0–14 no son seleccionables (FR-011)', async () => {
+  it('hoy a las 14:20 los bloques 6–14 no son seleccionables (FR-011)', async () => {
     const res = await availability('laureles', TODAY);
-    const selectable = res.body.blocks.map((b: { selectable: boolean }) => b.selectable);
-    expect(selectable.slice(0, 15).every((s: boolean) => !s)).toBe(true);
-    expect(selectable.slice(15).every(Boolean)).toBe(true);
-    expect(res.body.blocks[10].status).toBe('disponible');
+    const blocks = res.body.blocks as { startHour: number; selectable: boolean }[];
+    expect(blocks.filter((b) => b.startHour <= 14).every((b) => !b.selectable)).toBe(true);
+    expect(blocks.filter((b) => b.startHour >= 15).every((b) => b.selectable)).toBe(true);
+    expect(block(res, 10).status).toBe('disponible');
   });
 
   it('rechaza fechas fuera de la ventana de 7 días (FR-026)', async () => {

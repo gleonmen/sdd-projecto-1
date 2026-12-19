@@ -1,21 +1,18 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.0.0 → 1.0.1 (PATCH: aclaraciones, sin redefinir principios)
+Version change: 1.0.1 → 1.0.2 (PATCH: aclaración, sin redefinir principios)
 Principios modificados (sin cambio de título):
-  - I. Catálogo Cerrado de Canchas: ortografía "Cancha Belen" → "Cancha Belén".
-  - V. Errores Amigables y HTTP Semántico: se aclara que, además de 400/401/409/500,
-    se permiten otros códigos HTTP semánticos estándar justificados por spec.md
-    (en particular 404 y 429).
-  - II. Prevención de Colisiones: se precisa que los bloques son de 60 minutos y la
-    operación es de 24 h (resuelve TODO(BLOCK_DURATION), fijado por spec 001).
+  - II. Prevención de Colisiones: el horario de operación deja de fijarse en "las 24 horas
+    del día" y remite al horario de atención definido en spec.md (06:00–21:00 en la
+    spec 001). Los bloques siguen siendo de 60 minutos en hora en punto.
 Secciones añadidas: ninguna
 Secciones eliminadas: ninguna
 Templates revisados (no modificados; leen la constitución en tiempo de ejecución):
   - .specify/templates/plan-template.md      ✅ sin cambios requeridos
   - .specify/templates/spec-template.md      ✅ sin cambios requeridos
   - .specify/templates/tasks-template.md     ✅ sin cambios requeridos
-TODOs diferidos: ninguno (TODO(BLOCK_DURATION) resuelto)
+TODOs diferidos: ninguno
 -->
 
 # Sistema de Reservas de Pádel Constitution
@@ -53,7 +50,7 @@ horario.
 - Dos reservas de la misma cancha MUST NOT solaparse en el tiempo.
 - Un intento de reserva sobre un horario ocupado MUST responder 409 Conflict.
 - Las reservas operan con reloj de 24 horas (00:00–23:59), en bloques de 60 minutos que
-  empiezan en hora en punto, las 24 horas del día (definido en spec.md).
+  empiezan en hora en punto, dentro del horario de atención definido en spec.md.
 
 **Rationale**: El double-booking es el único fallo que invalida por completo el propósito
 del sistema.
@@ -138,4 +135,4 @@ Cualquier dependencia adicional MUST estar justificada por un requisito de `spec
   especialmente los Principios II (colisiones) y III (autenticación). Cualquier
   complejidad adicional MUST justificarse explícitamente en el plan.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-18 | **Last Amended**: 2026-12-19
+**Version**: 1.0.2 | **Ratified**: 2026-12-18 | **Last Amended**: 2026-12-19

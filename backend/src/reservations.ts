@@ -3,7 +3,7 @@
 import { courtName, type CourtId } from './courts.js';
 import type { Db } from './db.js';
 import { AppError } from './errors.js';
-import { blockEndUtc, blockLabel, hasStarted, isInWindow } from './time.js';
+import { blockEndUtc, blockLabel, hasStarted, isInWindow, isOpenHour } from './time.js';
 import { parseCourtId, parseDate, parseStartHour } from './validation.js';
 
 interface ReservationRow {
@@ -36,6 +36,7 @@ export const createReservation = (db: Db, userId: number, input: unknown) => {
   const courtId = parseCourtId(body.courtId);
   const date = parseDate(body.date);
   const startHour = parseStartHour(body.startHour);
+  if (!isOpenHour(startHour)) throw new AppError('OUTSIDE_HOURS');
   if (!isInWindow(date)) throw new AppError('OUT_OF_WINDOW');
   if (hasStarted(date, startHour)) throw new AppError('PAST_SLOT');
 
