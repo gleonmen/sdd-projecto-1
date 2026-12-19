@@ -17,15 +17,15 @@ Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora.
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.x (`strict`) sobre Node.js 24 LTS (backend) y el navegador (frontend)
+**Language/Version**: TypeScript 7.x (`strict`) sobre Node.js 24 LTS (backend) y el navegador (frontend). Versiones exactas en `research.md` R12
 
 **Primary Dependencies**:
 - Backend: Express 5, better-sqlite3 12. Para contraseñas, sesiones y tokens se usan los módulos nativos de Node (`crypto`), sin librerías extra.
-- Frontend: React 19, React Router 7, Tailwind CSS 4, Vite 7.
+- Frontend: React 19, React Router 8, Tailwind CSS 4, Vite 8.
 
 **Storage**: SQLite local `db/padel.db` (WAL, `busy_timeout = 5000`), esquema en `db/schema.sql`
 
-**Testing**: Vitest 3 en ambos lados, Supertest (HTTP del backend), React Testing Library + jsdom (componentes), y `worker_threads` para la prueba de concurrencia de SC-001
+**Testing**: Vitest 5 en ambos lados, Supertest (HTTP del backend), React Testing Library + jsdom (componentes), y `worker_threads` para la prueba de concurrencia de SC-001
 
 **Target Platform**: Servidor Node.js (Linux/macOS) y navegadores modernos de escritorio y móvil
 
@@ -110,7 +110,10 @@ backend/
     ├── availability.test.ts
     ├── reservations.test.ts
     ├── myReservations.test.ts
-    └── concurrency.test.ts   # SC-001 con worker_threads
+    ├── errors.test.ts        # SC-007
+    ├── helpers.ts            # base temporal, usuarios con sesión
+    ├── concurrency.test.ts   # SC-001 con worker_threads
+    └── concurrencyWorker.ts
 
 frontend/
 ├── package.json
@@ -120,6 +123,7 @@ frontend/
 │   ├── main.tsx
 │   ├── App.tsx            # rutas y guardia de sesión
 │   ├── api.ts             # apiFetch (JSON, 401 → /login, mensajes de error)
+│   ├── session.tsx        # contexto de sesión, RequireAuth, GuestOnly, useLogout
 │   ├── types.ts           # Court, Block, Reservation, ApiError
 │   ├── pages/
 │   │   ├── LoginPage.tsx

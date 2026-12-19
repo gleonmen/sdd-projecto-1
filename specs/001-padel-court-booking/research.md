@@ -105,17 +105,21 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
 
 ## R12. Versiones
 
-| Componente | Versión objetivo |
+Versiones instaladas en la implementación (npm resolvió las últimas estables; las del plan original eran una versión mayor más antiguas en TypeScript, React Router, Vite y Vitest, sin impacto en el diseño):
+
+| Componente | Versión |
 |---|---|
-| Node.js | 24 LTS |
-| TypeScript | 5.x (`strict: true`) |
-| Express | 5.x (propaga los errores de los *handlers* `async`) |
-| better-sqlite3 | 12.x |
-| React | 19.x |
-| React Router | 7.x |
-| Vite | 7.x |
-| Tailwind CSS | 4.x |
-| Vitest | 3.x |
-| Ejecución TS en dev (backend) | `tsx` (dev) |
+| Node.js | 24 LTS (probado con 24.18) |
+| TypeScript | 7.1 (`strict: true`) |
+| Express | 5.3 (propaga los errores de los *handlers* `async`) |
+| better-sqlite3 | 12.11 (SQLite 3.53) |
+| React | 19.3 |
+| React Router | 8.5 |
+| Vite | 8.4 |
+| Tailwind CSS | 4.3 |
+| Vitest | 5.1 |
+| tsx (dev del backend y workers de prueba) | 4.23 |
+
+npm 12 bloquea por defecto los scripts de instalación: `better-sqlite3` (binario nativo) y `esbuild` (lo usan Vite y tsx) quedan aprobados en `allowScripts` del `package.json` raíz.
 
 Todas las incógnitas del Technical Context quedan resueltas. No queda ningún NEEDS CLARIFICATION.

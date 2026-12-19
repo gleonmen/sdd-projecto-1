@@ -13,6 +13,7 @@ Guía para levantar la aplicación y comprobar de punta a punta que cumple la sp
 
 ```bash
 npm install                 # instala los workspaces frontend/ y backend/
+                            # (better-sqlite3 y esbuild ya están aprobados en allowScripts)
 npm run dev                 # backend en :3000 y frontend (Vite) en :5173, con proxy de /api
 ```
 
