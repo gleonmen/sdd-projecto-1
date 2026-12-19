@@ -112,6 +112,7 @@ Catálogo **inmutable** de 5 filas, sembrado con `INSERT OR IGNORE` al arrancar 
 - Si `locked_until ≤ now` (bloqueo vencido), el contador se reinicia a 0 antes de evaluar.
 - Si el inicio falla, `failed_count += 1`. Al llegar a 5 se fija `locked_until = now + 900 000` ms (15 min) y se responde 429.
 - Si el inicio tiene éxito, se borra la fila.
+- En cada intento se borran todas las filas con `locked_until ≤ now` (equivale a reiniciar los bloqueos vencidos).
 
 ## Bloque horario (derivado, no se guarda)
 

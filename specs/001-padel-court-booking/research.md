@@ -53,7 +53,7 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
 - **Alternatives considered**:
   - `express-session`: añade una dependencia y un *store* para SQLite. Rechazado.
   - JWT: no permite cerrar sesión de verdad ni hacer expiración deslizante sin estado en el servidor. Rechazado.
-- **CSRF**: `SameSite=Lax` más una API que solo acepta `application/json` en los `POST`/`DELETE` bloquea el envío de formularios entre sitios. No se añaden tokens CSRF.
+- **CSRF**: `SameSite=Lax` más una API que solo acepta `application/json` en los `POST` bloquea el envío de formularios entre sitios (un `DELETE` no se puede enviar desde un formulario HTML). No se añaden tokens CSRF.
 
 ## R6. Bloqueo por intentos fallidos (FR-004a)
 
@@ -62,8 +62,9 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
   - Si hay un bloqueo vencido, el contador se reinicia a 0 antes de evaluar.
   - Si el inicio falla, se hace `failed_count += 1`. Al llegar a 5 se fija `locked_until = now + 15 min` y esa misma respuesta ya es 429.
   - Si el inicio tiene éxito, se borra la fila.
+  - Limpieza: en cada intento se borran **todas** las filas con `locked_until ≤ now`. Es equivalente a la regla de FR-004a (un bloqueo vencido vuelve el contador a cero) y evita acumular correos inventados ya bloqueados. Las filas con menos de 5 fallos se conservan, porque borrarlas por antigüedad cambiaría la regla de "5 fallos consecutivos" de la spec. Ese crecimiento residual se acepta en esta iteración.
   - Para no revelar si el correo existe (FR-004), cuando el correo no existe se calcula igualmente un hash scrypt contra una sal fija, así el tiempo de respuesta es similar.
-- **Código HTTP**: **429 Too Many Requests**. La constitución lista 400, 401, 409 y 500 como códigos semánticos obligatorios para esos casos, pero no prohíbe otros. 429 es el código semántico estándar para esta situación. Ver la nota en la Constitution Check del plan.
+- **Código HTTP**: **429 Too Many Requests**, permitido por el Principio V desde la constitución v1.0.1.
 - **Alternatives considered**:
   - Límite por IP: descartado en la clarificación (opción C).
   - Guardar los contadores en memoria: se pierden al reiniciar el proceso. Rechazado.
@@ -76,8 +77,8 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
 ## R8. Identificadores y nombres de cancha (Principio I, inconsistencia "Belén")
 
 - **Decision**: IDs estables en ASCII (`laureles`, `el-poblado`, `belen`, `robledo`, `envigado`) y nombres visibles en español correcto (`Cancha Belén`, como dice la spec). El catálogo es una **constante en el código del backend**, sembrada también en la tabla `courts` para tener la clave foránea. Cualquier otro `courtId` responde 400.
-- **Rationale**: el identificador en ASCII coincide con "Cancha Belen" de la constitución y el nombre visible respeta la spec. El catálogo sigue cerrado y no hay endpoints para escribir canchas.
-- **Pendiente**: alinear la ortografía en la constitución (PATCH, con `/speckit-constitution`). No bloquea.
+- **Rationale**: el identificador en ASCII es estable en URLs y el nombre visible "Cancha Belén" coincide con la spec y la constitución v1.0.1. El catálogo sigue cerrado y no hay endpoints para escribir canchas.
+- La constitución v1.0.1 ya usa "Cancha Belén".
 
 ## R9. Respuesta ante reservas ajenas (FR-007, US4-5)
 

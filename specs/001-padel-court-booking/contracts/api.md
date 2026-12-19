@@ -52,9 +52,9 @@ Request: `{ "email": "...", "password": "..." }`
 - **401** `INVALID_CREDENTIALS`: el mismo mensaje si el correo no existe o la contraseña es incorrecta.
 - **429** `TOO_MANY_ATTEMPTS`: correo bloqueado, aunque la contraseña sea correcta (FR-004a).
 
-### `POST /api/auth/logout` 🔒
+### `POST /api/auth/logout` (pública, idempotente)
 
-- **204**: borra la sesión y limpia la cookie. Sin sesión también responde 204 (es idempotente).
+- **204**: borra la sesión si existe y limpia la cookie. Sin sesión o con la sesión expirada también responde 204; nunca 401. No usa `requireSession`.
 
 ### `GET /api/auth/me` 🔒
 

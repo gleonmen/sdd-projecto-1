@@ -48,19 +48,20 @@ Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora.
 | Principio | Cumplimiento en el diseño | Estado |
 |---|---|---|
 | **I. Catálogo cerrado** | Constante `COURTS` con 5 IDs, sembrada en `courts`. No hay endpoints de escritura. Cualquier otro `courtId` responde 400 `INVALID_REQUEST` | ✅ |
-| **II. Prevención de colisiones** | La comprobación y el `INSERT` van en una misma transacción `IMMEDIATE`, más el índice único parcial `(court_id, date, start_hour) WHERE vigente`. Un bloque ocupado responde 409 `SLOT_TAKEN`. Reloj de 24 h con bloques de 00:00 a 23:00–24:00. El TODO(BLOCK_DURATION) de la constitución queda resuelto: la spec fija bloques de 60 min y operación las 24 h | ✅ |
+| **II. Prevención de colisiones** | La comprobación y el `INSERT` van en una misma transacción `IMMEDIATE`, más el índice único parcial `(court_id, date, start_hour) WHERE vigente`. Un bloque ocupado responde 409 `SLOT_TAKEN`. Reloj de 24 h con bloques de 00:00 a 23:00–24:00. Bloques de 60 min y operación las 24 h, como precisa la constitución v1.0.1 | ✅ |
 | **III. Autenticación obligatoria** | Un *middleware* `requireSession` protege la disponibilidad, las reservas y "Mis Reservas", y responde 401. `apiFetch` en el frontend redirige a `/login` ante un 401. Solo `GET /api/courts` (los nombres) y el registro/inicio de sesión son públicos, como dicen los supuestos de la spec | ✅ |
 | **IV. Simplicidad y estructura plana** | Solo `/frontend`, `/backend` y `/db`. Módulos de funciones con SQL directo en `better-sqlite3`. Sin ORM, sin capas de repositorio o servicio, sin inyección de dependencias (el reloj se controla en las pruebas con *fake timers*). Componentes funcionales con Hooks | ✅ |
-| **V. Errores amigables y HTTP semántico** | Formato de error único `{ error: { code, message } }` en español. Usa 400, 401 y 409 donde la constitución los pide y 500 genérico en un *handler* final. Además usa **404** (reserva ajena o inexistente) y **429** (bloqueo de inicio de sesión), que también son semánticos; ver la nota | ✅ con nota |
+| **V. Errores amigables y HTTP semántico** | Formato de error único `{ error: { code, message } }` en español. Usa 400, 401 y 409 donde la constitución los pide y 500 genérico en un *handler* final. Usa **404** (reserva ajena o inexistente, FR-007) y **429** (bloqueo de inicio de sesión, FR-004a), permitidos expresamente desde la constitución v1.0.1 | ✅ |
 | **VI. Spec como fuente de la verdad** | Cada endpoint, tabla y dependencia remite a un FR, un SC o un supuesto (ver contrato y research). No hay pagos, notificaciones ni administración | ✅ |
 | **Stack** | TypeScript, React + Tailwind, Node + Express, SQLite `padel.db` + better-sqlite3. Dependencias extra justificadas: React Router (FR-006, redirección), Vite (build de React + Tailwind), las de prueba (SC-001, SC-005) | ✅ |
 | **Estilo** | `camelCase` para funciones y variables, `PascalCase` para tipos y componentes. Toda la validación se repite en el backend | ✅ |
 
-**Notas (no son violaciones)**:
+Se verificó contra la **constitución v1.0.1** (enmienda del 2026-12-19, hecha a raíz de `/speckit-analyze`: ortografía "Cancha Belén", códigos 404/429 permitidos, bloques de 60 min).
 
-1. **HTTP 404 y 429**: el Principio V enumera 400, 401 y 409 para casos concretos sin prohibir otros códigos semánticos. 429 viene de FR-004a, una regla posterior a la constitución, y 404 de FR-007 (no revelar si existe una reserva ajena). Se recomienda registrarlos en una enmienda PATCH de la constitución.
-2. **"Cancha Belén" vs "Cancha Belen"**: el ID es `belen` y el nombre visible es "Cancha Belén" (según la spec). Se recomienda corregir la ortografía en la constitución (PATCH).
-3. **Duplicado de correo → 409**: es un conflicto de recurso, coherente con la semántica de 409.
+**Notas**:
+
+1. **Nombres de cancha**: el ID es `belen` (ASCII) y el nombre visible es "Cancha Belén", igual que en la constitución y la spec.
+2. **Duplicado de correo → 409**: es un conflicto de recurso, coherente con la semántica de 409.
 
 **Resultado del gate (antes de la Phase 0)**: PASA. **Revisión después de la Phase 1**: PASA. El diseño (data-model, contrato) no introduce capas, dependencias ni endpoints fuera de la spec.
 
