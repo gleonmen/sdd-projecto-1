@@ -1,7 +1,7 @@
 // Worker de la prueba de concurrencia (SC-001): una conexión propia por worker.
 import { parentPort, workerData } from 'node:worker_threads';
 import { openDb } from '../src/db.js';
-import { AppError } from '../src/errors.js';
+import { isAppError } from '../src/errors.js';
 import { createReservation } from '../src/reservations.js';
 
 const { dbPath, userId, barrier, slot } = workerData as {
@@ -21,7 +21,7 @@ try {
   createReservation(db, userId, slot);
   parentPort!.postMessage({ type: 'done', result: 'ok' });
 } catch (err) {
-  parentPort!.postMessage({ type: 'done', result: err instanceof AppError ? err.code : `ERROR: ${String(err)}` });
+  parentPort!.postMessage({ type: 'done', result: isAppError(err) ? err.code : `ERROR: ${String(err)}` });
 } finally {
   db.close();
 }

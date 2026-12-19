@@ -24,16 +24,22 @@ export const ERRORS = {
 
 export type ErrorCode = keyof typeof ERRORS;
 
-export class AppError extends Error {
+// Errores de negocio como objetos Error con code/status, sin clases (Principio IV).
+export interface AppError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
-
-  constructor(code: ErrorCode) {
-    super(ERRORS[code].message);
-    this.code = code;
-    this.status = ERRORS[code].status;
-  }
+  readonly isAppError: true;
 }
+
+export const appError = (code: ErrorCode): AppError =>
+  Object.assign(new Error(ERRORS[code].message), {
+    code,
+    status: ERRORS[code].status,
+    isAppError: true as const,
+  });
+
+export const isAppError = (err: unknown): err is AppError =>
+  typeof err === 'object' && err !== null && (err as { isAppError?: unknown }).isAppError === true;
 
 export const toErrorBody = (code: ErrorCode) => ({
   error: { code, message: ERRORS[code].message },

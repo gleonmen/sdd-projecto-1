@@ -137,6 +137,7 @@ frontend/
 │       ├── ConfirmDialog.tsx
 │       └── ReservationItem.tsx
 └── tests/
+    ├── App.test.tsx              # regresión: registro sin sesión y redirección a /login
     ├── SlotGrid.test.tsx
     └── ConfirmDialog.test.tsx
 ```

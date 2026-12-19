@@ -1,5 +1,5 @@
 // Cliente HTTP: JSON, redirección a /login ante sesión inválida y mensajes amigables (FR-020).
-import { ApiError } from './types';
+import { apiError, isApiError } from './types';
 
 export const GENERIC_ERROR = 'Ocurrió un error inesperado. Intenta de nuevo más tarde.';
 
@@ -25,7 +25,7 @@ export const apiFetch = async <T>(
       body: options.body !== undefined ? JSON.stringify(options.body) : options.method === 'POST' ? '{}' : undefined,
     });
   } catch {
-    throw new ApiError('NETWORK', GENERIC_ERROR, 0);
+    throw apiError('NETWORK', GENERIC_ERROR, 0);
   }
 
   if (res.status === 204) return undefined as T;
@@ -34,7 +34,7 @@ export const apiFetch = async <T>(
   try {
     data = await res.json();
   } catch {
-    throw new ApiError('INTERNAL', GENERIC_ERROR, res.status);
+    throw apiError('INTERNAL', GENERIC_ERROR, res.status);
   }
 
   if (!res.ok) {
@@ -42,12 +42,12 @@ export const apiFetch = async <T>(
     const code = typeof err?.code === 'string' ? err.code : 'INTERNAL';
     const message = typeof err?.message === 'string' ? err.message : GENERIC_ERROR;
     if (res.status === 401 && code === 'UNAUTHENTICATED' && options.authRedirect !== false) onUnauthenticated();
-    throw new ApiError(code, message, res.status);
+    throw apiError(code, message, res.status);
   }
   return data as T;
 };
 
-export const errorMessage = (err: unknown) => (err instanceof ApiError ? err.message : GENERIC_ERROR);
+export const errorMessage = (err: unknown) => (isApiError(err) ? err.message : GENERIC_ERROR);
 
 /** "2026-12-20" → "20/12/2026" (FR-022). */
 export const formatDate = (date: string) => {
