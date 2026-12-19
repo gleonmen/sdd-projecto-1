@@ -178,8 +178,8 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 
 - **Usuario**: Persona registrada que reserva canchas. Atributos: correo electrónico (único), credencial de contraseña protegida, fecha de registro.
 - **Cancha**: Una de las 5 canchas fijas del club. Atributos: identificador, nombre. Catálogo inmutable.
-- **Reserva**: Ocupación de una cancha durante un bloque de 1 hora por un usuario. Atributos: usuario, cancha, fecha, hora de inicio (en punto; la hora de fin es inicio + 1 h), estado (vigente / cancelada), fecha de creación. Restricciones: no puede haber dos reservas vigentes para la misma cancha, fecha y hora; un usuario no puede tener más de 2 reservas activas ni dos reservas vigentes en la misma fecha y hora (en cualquier cancha).
-- **Bloque horario**: Concepto derivado (no almacenado) que representa una hora entera de un día para una cancha; su estado (Disponible / Reservado) y si es seleccionable (no lo es si ya está reservado o si su hora de inicio ya llegó) se calculan a partir de las reservas y la hora actual.
+- **Reserva**: Ocupación de una cancha durante un bloque de 1 hora por un usuario. Atributos: usuario, cancha, fecha, hora de inicio (en punto, entre las 06:00 y las 20:00 según el horario de atención, FR-028; la hora de fin es inicio + 1 h), estado (vigente / cancelada), fecha de creación. Restricciones: no puede haber dos reservas vigentes para la misma cancha, fecha y hora; un usuario no puede tener más de 2 reservas activas ni dos reservas vigentes en la misma fecha y hora (en cualquier cancha).
+- **Bloque horario**: Concepto derivado (no almacenado) que representa una hora entera de un día para una cancha, solo dentro del horario de atención (15 bloques, de 06:00–07:00 a 20:00–21:00, FR-028); su estado (Disponible / Reservado) y si es seleccionable (no lo es si ya está reservado o si su hora de inicio ya llegó) se calculan a partir de las reservas y la hora actual.
 
 ## Success Criteria *(mandatory)*
 

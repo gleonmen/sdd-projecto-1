@@ -228,8 +228,8 @@ Documentos de referencia, citados por nombre en las tareas:
 - [X] T045 [P] Revisar la accesibilidad y la versión móvil de la grilla (SC-004). Cada bloque necesita un `aria-label` (por ejemplo, "14:00–15:00, Disponible"), foco visible, buen contraste de "Disponible" y "Reservado" y textos legibles sin color. La grilla debe ser responsiva (2 columnas en móvil, 4–6 en escritorio). Archivos: frontend/src/components/SlotGrid.tsx, frontend/src/components/DayStrip.tsx
 - [X] T046 [P] Auditar los mensajes de error (SC-007). Agregar una prueba que fuerza una excepción inesperada en una ruta y comprueba que responde 500 `INTERNAL` con el mensaje genérico, sin stack trace. Revisar que ninguna página muestre `error.stack` ni textos en inglés. Archivos: backend/tests/errors.test.ts, frontend/src/api.ts
 - [x] T047 Enmienda PATCH de la constitución (v1.0.1): registra 404 y 429 como códigos semánticos permitidos y corrige "Cancha Belen" a "Cancha Belén". Hecha antes de implementar, a raíz de `/speckit-analyze`. Archivo: .specify/memory/constitution.md
-- [ ] T048 Ejecutar `npm test` y `npm run test:concurrency -w backend`, y luego recorrer la validación manual completa de quickstart.md con dos navegadores. Registrar cualquier desvío como un cambio a `spec.md` antes de tocar el código (Principio VI). Archivo: specs/001-padel-court-booking/quickstart.md
-  - Avance (2026-12-19): `npm test` (57 pruebas) y `test:concurrency` en verde; prueba de humo de la API a través del proxy de Vite en verde. **Pendiente**: el recorrido manual en navegador con dos usuarios.
+- [X] T048 Ejecutar `npm test` y `npm run test:concurrency -w backend`, y luego recorrer la validación manual completa de quickstart.md con dos navegadores. Registrar cualquier desvío como un cambio a `spec.md` antes de tocar el código (Principio VI). Archivo: specs/001-padel-court-booking/quickstart.md
+  - Avance (2026-12-19): `npm test` (57 pruebas) y `test:concurrency` en verde; prueba de humo de la API a través del proxy de Vite en verde. Recorrido manual en navegador con dos usuarios confirmado por el usuario.
 
 ---
 
@@ -244,8 +244,8 @@ Documentos de referencia, citados por nombre en las tareas:
 - [X] T051 Actualizar primero las pruebas, que deben fallar. Disponibilidad: 15 bloques con `startHour` 6–20 (primero `06:00–07:00`, último `20:00–21:00`); hoy a las 14:20, los bloques 6–14 no seleccionables. Reservas: `startHour` 5 y 21 → 400 `OUTSIDE_HOURS` sin cambios en la base; 6 y 20 → 201. Tiempo: `OPEN_HOURS` e `isOpenHour`. Grilla del frontend con 15 bloques. Archivos: backend/tests/availability.test.ts, backend/tests/reservations.test.ts, backend/tests/time.test.ts, frontend/tests/SlotGrid.test.tsx
 - [X] T052 Agregar a `time.ts` las constantes `OPEN_HOUR = 6`, `CLOSE_HOUR = 21`, `OPEN_HOURS` (6…20) e `isOpenHour(h)` (research R3). Agregar a `errors.ts` el código `OUTSIDE_HOURS` (400) con el mensaje del contrato. Archivos: backend/src/time.ts, backend/src/errors.ts
 - [X] T053 Generar en `getAvailability` solo los bloques de `OPEN_HOURS`. En `createReservation`, después de validar la forma de `reservations.start_hour` (data-model.md), rechazar con `OUTSIDE_HOURS` si `!isOpenHour(startHour)`, en el orden de research R2. Archivos: backend/src/courts.ts, backend/src/reservations.ts
-- [ ] T054 Ejecutar `npm test` y `npm run test:concurrency -w backend`, y revisar en el navegador que la grilla muestre de 06:00 a 21:00. Archivo: specs/001-padel-court-booking/quickstart.md
-  - Avance (2026-12-19): 53 pruebas del backend, 9 del frontend y la de concurrencia en verde. **Pendiente**: la revisión en el navegador.
+- [X] T054 Ejecutar `npm test` y `npm run test:concurrency -w backend`, y revisar en el navegador que la grilla muestre de 06:00 a 21:00. Archivo: specs/001-padel-court-booking/quickstart.md
+  - Avance (2026-12-19): 53 pruebas del backend, 9 del frontend y la de concurrencia en verde. Revisión en el navegador confirmada por el usuario: la grilla muestra de 06:00 a 21:00.
 
 ---
 
