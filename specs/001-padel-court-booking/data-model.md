@@ -40,7 +40,7 @@ Catálogo **inmutable** de 5 filas, sembrado con `INSERT OR IGNORE` al arrancar 
 | `user_id` | INTEGER NOT NULL FK → users.id | |
 | `court_id` | TEXT NOT NULL FK → courts.id | Debe ser del catálogo (FR-008, 400 si no) |
 | `date` | TEXT NOT NULL | `YYYY-MM-DD`, en hora de Colombia, dentro de la ventana de 7 días al crearse (FR-026) |
-| `start_hour` | INTEGER NOT NULL CHECK (start_hour BETWEEN 0 AND 23) | Bloque entero en hora en punto (FR-014); el fin es `start_hour + 1` |
+| `start_hour` | INTEGER NOT NULL CHECK (start_hour BETWEEN 0 AND 23) | Bloque entero en hora en punto (FR-014). Al crearse, además debe estar entre 6 y 20 (horario de atención, FR-028; se valida en el servidor, el CHECK de la base se mantiene en 0–23 para no migrar la tabla); el fin es `start_hour + 1` |
 | `status` | TEXT NOT NULL CHECK (status IN ('vigente','cancelada')) DEFAULT 'vigente' | |
 | `created_at` | INTEGER NOT NULL | ms UTC |
 | `cancelled_at` | INTEGER NULL | ms UTC, solo si `status = 'cancelada'` |
@@ -116,12 +116,12 @@ Catálogo **inmutable** de 5 filas, sembrado con `INSERT OR IGNORE` al arrancar 
 
 ## Bloque horario (derivado, no se guarda)
 
-Se calcula para `(courtId, date)` con las reservas `vigente` de esa cancha y fecha:
+Se calcula para `(courtId, date)` con las reservas `vigente` de esa cancha y fecha, solo para los 15 bloques del horario de atención:
 
 | Campo | Valor |
 |---|---|
-| `startHour` | 0–23 |
-| `label` | `"HH:00–HH+1:00"` (el último bloque es `"23:00–24:00"`) |
+| `startHour` | 6–20 (horario de atención, FR-028) |
+| `label` | `"HH:00–HH+1:00"` (el primero es `"06:00–07:00"` y el último `"20:00–21:00"`) |
 | `status` | `"disponible"` \| `"reservado"` (FR-011) |
 | `selectable` | `status = "disponible"` y el bloque no ha iniciado |
 

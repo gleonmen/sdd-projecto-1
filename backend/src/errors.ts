@@ -4,6 +4,7 @@ export const ERRORS = {
   INVALID_REQUEST: { status: 400, message: 'La solicitud no es válida. Revisa los datos e intenta de nuevo.' },
   INVALID_EMAIL: { status: 400, message: 'Ingresa un correo electrónico válido.' },
   WEAK_PASSWORD: { status: 400, message: 'La contraseña debe tener al menos 8 caracteres.' },
+  OUTSIDE_HOURS: { status: 400, message: 'Solo puedes reservar entre las 06:00 y las 21:00.' },
   PAST_SLOT: { status: 400, message: 'No puedes reservar en un horario que ya pasó' },
   OUT_OF_WINDOW: { status: 400, message: 'Solo puedes reservar desde hoy hasta 6 días después.' },
   UNAUTHENTICATED: { status: 401, message: 'Tu sesión no está activa. Inicia sesión para continuar.' },

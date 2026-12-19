@@ -23,7 +23,7 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
 
 ## R2. Orden de validaciones al crear una reserva
 
-- **Decision**: (1) sesión válida → 401; (2) forma de la entrada (cancha del catálogo, fecha `YYYY-MM-DD`, `startHour` entero 0–23) → 400; (3) fecha dentro de la ventana de 7 días → 400; (4) bloque no iniciado → 400; (5) dentro de la transacción: bloque ocupado → 409 `SLOT_TAKEN`; (6) el usuario ya tiene reserva a esa hora → 409 `USER_OVERLAP`; (7) ya tiene 2 activas → 409 `MAX_ACTIVE`; (8) `INSERT` → 201.
+- **Decision**: (1) sesión válida → 401; (2) forma de la entrada (cancha del catálogo, fecha `YYYY-MM-DD`, `startHour` entero 0–23) → 400 `INVALID_REQUEST`; (2b) `startHour` dentro del horario de atención (6–20) → 400 `OUTSIDE_HOURS`; (3) fecha dentro de la ventana de 7 días → 400; (4) bloque no iniciado → 400; (5) dentro de la transacción: bloque ocupado → 409 `SLOT_TAKEN`; (6) el usuario ya tiene reserva a esa hora → 409 `USER_OVERLAP`; (7) ya tiene 2 activas → 409 `MAX_ACTIVE`; (8) `INSERT` → 201.
 - **Rationale**: el caso borde "doble clic en Confirmar" exige que el segundo intento se rechace **por colisión**. Como el mismo usuario también choca con FR-027, `SLOT_TAKEN` debe evaluarse antes que `USER_OVERLAP`.
 
 ## R3. Zona horaria y "ahora" (FR-017, FR-026, supuesto UTC−5)
@@ -32,7 +32,7 @@ El stack lo fija la constitución (TypeScript, React + Tailwind, Node + Express,
   - `nowInBogota(): { date: 'YYYY-MM-DD', hour, minute }`, derivado de `Date.now()`.
   - `blockStartUtc(date, startHour)` y `blockEndUtc(...)`, que devuelven milisegundos UTC.
   - `bookingWindow(): string[]`, con hoy y los 6 días siguientes en hora de Bogotá.
-  Las reservas se guardan como `date TEXT 'YYYY-MM-DD'` + `start_hour INTEGER` en hora local de Colombia, que es justo lo que ve el usuario. El bloque 23:00–24:00 termina a las 00:00 del día siguiente (`blockEndUtc` suma 1 h en UTC).
+  Las reservas se guardan como `date TEXT 'YYYY-MM-DD'` + `start_hour INTEGER` en hora local de Colombia, que es justo lo que ve el usuario. El horario de atención (FR-028) vive en el mismo módulo como constantes `OPEN_HOUR = 6` y `CLOSE_HOUR = 21`, con `OPEN_HOURS` (6…20) e `isOpenHour(h)`; la disponibilidad y la validación de reservas las usan. No se modifica el esquema: el `CHECK` de `start_hour` (0–23) se mantiene y el rango 6–20 se valida en el servidor.
 - **Testing**: Vitest `vi.useFakeTimers()` / `vi.setSystemTime()` controlan `Date.now()`, así que no hace falta inyectar un reloj (la constitución prohíbe la inyección de dependencias).
 - **Alternatives considered**: `date-fns-tz`, `luxon` o `Temporal`. Añaden dependencias que ningún requisito justifica con un desfase fijo. Rechazados.
 

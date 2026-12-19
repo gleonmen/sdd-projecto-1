@@ -6,6 +6,12 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 export const WINDOW_DAYS = 7;
 
+// Horario de atención (FR-028): de 06:00 a 21:00; el último bloque es 20:00–21:00.
+export const OPEN_HOUR = 6;
+export const CLOSE_HOUR = 21;
+export const OPEN_HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR + i);
+export const isOpenHour = (startHour: number) => startHour >= OPEN_HOUR && startHour < CLOSE_HOUR;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const toDateString = (bogotaShiftedMs: number) => {

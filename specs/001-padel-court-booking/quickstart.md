@@ -51,7 +51,7 @@ Con dos navegadores (o una ventana normal y otra privada) se simulan dos usuario
 | # | Paso | Resultado esperado |
 |---|---|---|
 | 1 | Abrir "Canchas" | Exactamente las 5 canchas con sus nombres |
-| 2 | Elegir "Cancha Belén" | Tira de 7 días (hoy + 6) y grilla de 24 bloques |
+| 2 | Elegir "Cancha Belén" | Tira de 7 días (hoy + 6) y grilla de 15 bloques, de 06:00–07:00 a 20:00–21:00 |
 | 3 | Revisar los bloques de hoy anteriores a la hora actual | No seleccionables |
 | 4 | Pedir `GET /api/courts/belen/availability?date=<hoy+7>` | 400 `OUT_OF_WINDOW` |
 | 5 | Con una reserva de otro usuario | El bloque aparece como "Reservado", sin datos de quién reservó |
@@ -69,6 +69,7 @@ Con dos navegadores (o una ventana normal y otra privada) se simulan dos usuario
 | 7 | Con 2 reservas activas, intentar una tercera | Mensaje de máximo de 2 |
 | 8 | Enviar `POST /api/reservations` con un bloque ya iniciado | 400 "No puedes reservar en un horario que ya pasó" |
 | 9 | Enviar `POST` con `courtId: "padel-x"` o `startHour: 14.5` | 400 `INVALID_REQUEST` |
+| 10 | Enviar `POST` con `startHour: 5` o `startHour: 21` | 400 "Solo puedes reservar entre las 06:00 y las 21:00." |
 
 ### US4: Mis Reservas
 

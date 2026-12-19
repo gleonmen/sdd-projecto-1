@@ -7,6 +7,8 @@ import {
   hasEnded,
   hasStarted,
   isInWindow,
+  isOpenHour,
+  OPEN_HOURS,
   nowInBogota,
   todayInBogota,
 } from '../src/time.js';
@@ -49,6 +51,14 @@ describe('time (hora de Colombia, UTC−5)', () => {
     expect(hasEnded('2026-12-20', 14)).toBe(false);
     expect(hasStarted('2026-12-20', 15)).toBe(false);
     expect(hasEnded('2026-12-20', 13)).toBe(true);
+  });
+
+  it('el horario de atención va de 06:00 a 21:00 (FR-028)', () => {
+    expect(OPEN_HOURS).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+    expect(isOpenHour(6)).toBe(true);
+    expect(isOpenHour(20)).toBe(true);
+    expect(isOpenHour(5)).toBe(false);
+    expect(isOpenHour(21)).toBe(false);
   });
 
   it('genera las etiquetas de los bloques', () => {

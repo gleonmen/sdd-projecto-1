@@ -9,7 +9,7 @@
 Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora. Incluye:
 
 - Registro e inicio de sesión con correo y contraseña. La sesión expira tras 2 h de inactividad y un correo se bloquea 15 min después de 5 intentos fallidos.
-- Una grilla de 24 bloques por cancha y fecha, dentro de una ventana de 7 días.
+- Una grilla con los 15 bloques del horario de atención (06:00–21:00) por cancha y fecha, dentro de una ventana de 7 días.
 - Creación de reservas sin colisiones, con máximo 2 activas por usuario y sin dos reservas del mismo usuario a la misma hora.
 - Un panel "Mis Reservas" con "Próximas", "Historial" y cancelación.
 
@@ -39,7 +39,7 @@ Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora.
 - Mensajes de error solo en español y amigables (FR-020).
 - Sin dependencias que la spec no justifique.
 
-**Scale/Scope**: un club, 5 canchas, como máximo 840 bloques reservables visibles (5 × 7 × 24), decenas o cientos de usuarios. 5 pantallas y 9 endpoints.
+**Scale/Scope**: un club, 5 canchas, como máximo 525 bloques reservables visibles (5 × 7 × 15), decenas o cientos de usuarios. 5 pantallas y 9 endpoints.
 
 ## Constitution Check
 
@@ -48,7 +48,7 @@ Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora.
 | Principio | Cumplimiento en el diseño | Estado |
 |---|---|---|
 | **I. Catálogo cerrado** | Constante `COURTS` con 5 IDs, sembrada en `courts`. No hay endpoints de escritura. Cualquier otro `courtId` responde 400 `INVALID_REQUEST` | ✅ |
-| **II. Prevención de colisiones** | La comprobación y el `INSERT` van en una misma transacción `IMMEDIATE`, más el índice único parcial `(court_id, date, start_hour) WHERE vigente`. Un bloque ocupado responde 409 `SLOT_TAKEN`. Reloj de 24 h con bloques de 00:00 a 23:00–24:00. Bloques de 60 min y operación las 24 h, como precisa la constitución v1.0.1 | ✅ |
+| **II. Prevención de colisiones** | La comprobación y el `INSERT` van en una misma transacción `IMMEDIATE`, más el índice único parcial `(court_id, date, start_hour) WHERE vigente`. Un bloque ocupado responde 409 `SLOT_TAKEN`. Reloj de 24 h con bloques de 60 min en hora en punto dentro del horario de atención de la spec (06:00–21:00, FR-028), como precisa la constitución v1.0.2 | ✅ |
 | **III. Autenticación obligatoria** | Un *middleware* `requireSession` protege la disponibilidad, las reservas y "Mis Reservas", y responde 401. `apiFetch` en el frontend redirige a `/login` ante un 401. Solo `GET /api/courts` (los nombres) y el registro/inicio de sesión son públicos, como dicen los supuestos de la spec | ✅ |
 | **IV. Simplicidad y estructura plana** | Solo `/frontend`, `/backend` y `/db`. Módulos de funciones con SQL directo en `better-sqlite3`. Sin ORM, sin capas de repositorio o servicio, sin inyección de dependencias (el reloj se controla en las pruebas con *fake timers*). Componentes funcionales con Hooks | ✅ |
 | **V. Errores amigables y HTTP semántico** | Formato de error único `{ error: { code, message } }` en español. Usa 400, 401 y 409 donde la constitución los pide y 500 genérico en un *handler* final. Usa **404** (reserva ajena o inexistente, FR-007) y **429** (bloqueo de inicio de sesión, FR-004a), permitidos expresamente desde la constitución v1.0.1 | ✅ |
@@ -56,7 +56,7 @@ Aplicación web para reservar las 5 canchas fijas del club en bloques de 1 hora.
 | **Stack** | TypeScript, React + Tailwind, Node + Express, SQLite `padel.db` + better-sqlite3. Dependencias extra justificadas: React Router (FR-006, redirección), Vite (build de React + Tailwind), las de prueba (SC-001, SC-005) | ✅ |
 | **Estilo** | `camelCase` para funciones y variables, `PascalCase` para tipos y componentes. Toda la validación se repite en el backend | ✅ |
 
-Se verificó contra la **constitución v1.0.1** (enmienda del 2026-12-19, hecha a raíz de `/speckit-analyze`: ortografía "Cancha Belén", códigos 404/429 permitidos, bloques de 60 min).
+Se verificó contra la **constitución v1.0.2** (horario de atención remitido a la spec) y antes contra la v1.0.1 (enmienda del 2026-12-19, hecha a raíz de `/speckit-analyze`: ortografía "Cancha Belén", códigos 404/429 permitidos, bloques de 60 min).
 
 **Notas**:
 

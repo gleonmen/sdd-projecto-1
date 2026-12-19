@@ -1,6 +1,6 @@
 // Catálogo cerrado de canchas (Principio I) y cálculo de disponibilidad.
 import type { Db } from './db.js';
-import { blockLabel, hasStarted } from './time.js';
+import { blockLabel, hasStarted, OPEN_HOURS } from './time.js';
 
 export const COURTS = [
   { id: 'laureles', name: 'Cancha Laureles' },
@@ -17,7 +17,7 @@ export const isCourtId = (value: unknown): value is CourtId =>
 
 export const courtName = (id: CourtId) => COURTS.find((c) => c.id === id)!.name;
 
-/** Los 24 bloques derivados de una cancha y fecha (data-model.md, "Bloque horario"). */
+/** Bloques del horario de atención de una cancha y fecha (data-model.md, "Bloque horario"; FR-028). */
 export const getAvailability = (db: Db, courtId: CourtId, date: string) => {
   const taken = new Set(
     (
@@ -26,7 +26,7 @@ export const getAvailability = (db: Db, courtId: CourtId, date: string) => {
         .all(courtId, date) as { h: number }[]
     ).map((r) => r.h),
   );
-  const blocks = Array.from({ length: 24 }, (_, startHour) => {
+  const blocks = OPEN_HOURS.map((startHour) => {
     const status = taken.has(startHour) ? ('reservado' as const) : ('disponible' as const);
     return {
       startHour,
