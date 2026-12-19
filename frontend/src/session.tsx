@@ -15,15 +15,17 @@ export const useSession = () => useContext(SessionContext);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const navigate = useNavigate();
 
-  // Una sola vez al cargar la app. Ante un 401 posterior solo se marca la sesión como
-  // cerrada: RequireAuth redirige a /login y las rutas públicas (/login, /registro) no se tocan.
   useEffect(() => {
-    setUnauthenticatedHandler(() => setUser(null));
-    apiFetch<{ user: User }>('/api/auth/me', { authRedirect: false })
+    setUnauthenticatedHandler(() => {
+      setUser(null);
+      navigate('/login', { replace: true });
+    });
+    apiFetch<{ user: User }>('/api/auth/me')
       .then((d) => setUser(d.user))
       .catch(() => setUser(null));
-  }, []);
+  }, [navigate]);
 
   return <SessionContext.Provider value={{ user, setUser }}>{children}</SessionContext.Provider>;
 }
