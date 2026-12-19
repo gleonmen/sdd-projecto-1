@@ -10,6 +10,14 @@
 
 **Input**: User description: "Autenticación de usuarios con correo y contraseña; exploración de las 5 canchas fijas (Laureles, El Poblado, Belén, Robledo, Envigado) con calendario y grilla de 24 bloques de 1 hora marcados como Disponible/Reservado; un usuario solo puede tener una reserva activa a la vez; creación de reservas por bloque entero con re-validación de disponibilidad antes de confirmar (prevención de colisión) y sin reservas en el pasado; panel 'Mis Reservas' con reservas futuras e historial, mostrando cancha, fecha y hora, y cancelación de reservas futuras con confirmación. Non-goals: pagos, panel de administración de canchas, notificaciones externas, reservas de más de 1 hora en un solo clic."
 
+## Clarifications
+
+### Session 2026-12-19
+
+- Q: ¿Puede un usuario tener sus 2 reservas activas en el mismo horario pero en canchas distintas? → A: No; el servidor rechaza una reserva que coincide en fecha y hora con otra reserva activa del mismo usuario.
+- Q: ¿Después de cuánto tiempo sin actividad debe expirar la sesión? → A: 2 horas de inactividad.
+- Q: ¿Debe el sistema limitar los intentos fallidos de inicio de sesión? → A: Sí; tras 5 intentos fallidos seguidos para un mismo correo, se bloquea el inicio de sesión de ese correo por 15 minutos.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Registro e inicio de sesión (Priority: P1)
@@ -28,6 +36,7 @@ Una persona que quiere jugar pádel crea una cuenta con su correo electrónico y
 4. **Given** un usuario registrado, **When** inicia sesión con una contraseña incorrecta, **Then** se rechaza con un mensaje genérico ("Correo o contraseña incorrectos") que no revela cuál de los dos falló.
 5. **Given** una persona sin sesión activa, **When** intenta ver la grilla de disponibilidad, reservar o abrir "Mis Reservas", **Then** es redirigida al inicio de sesión.
 6. **Given** un usuario con sesión activa, **When** cierra sesión, **Then** pierde el acceso a la disponibilidad y a sus reservas hasta volver a iniciar sesión.
+7. **Given** un correo con 5 intentos fallidos seguidos de inicio de sesión, **When** se intenta iniciar sesión de nuevo con ese correo dentro de los 15 minutos siguientes (incluso con la contraseña correcta), **Then** se rechaza con el mensaje "Demasiados intentos fallidos. Intenta de nuevo en 15 minutos."
 
 ---
 
@@ -64,6 +73,7 @@ Un usuario con sesión activa selecciona un bloque "Disponible" y confirma la re
 2. **Given** dos usuarios que ven el mismo bloque como "Disponible", **When** ambos confirman casi al mismo tiempo, **Then** exactamente uno obtiene la reserva y el otro recibe el mensaje "La cancha ya fue reservada en este horario" y ve la grilla actualizada.
 3. **Given** un usuario que ya tiene 2 reservas activas, **When** intenta confirmar una tercera, **Then** se rechaza con el mensaje "Ya tienes 2 reservas activas, el máximo permitido. Cancela una o espera a que termine para hacer otra."
 7. **Given** un usuario con 1 reserva activa de 14:00–15:00 en una cancha, **When** reserva el bloque 15:00–16:00 de la misma cancha, **Then** la reserva se crea y el usuario queda con 2 horas seguidas mediante 2 reservas independientes.
+8. **Given** un usuario con 1 reserva activa de 14:00–15:00 en Cancha Laureles, **When** intenta reservar 14:00–15:00 de la misma fecha en Cancha Belén, **Then** se rechaza con el mensaje "Ya tienes una reserva en este horario".
 4. **Given** un bloque cuya hora de inicio ya pasó, **When** un usuario intenta reservarlo (incluso forzando la petición), **Then** se rechaza con el mensaje "No puedes reservar en un horario que ya pasó".
 5. **Given** una petición de reserva que no corresponde a un bloque entero de 1 hora o a una de las 5 canchas, **When** se envía, **Then** se rechaza como petición inválida con un mensaje amigable.
 6. **Given** un usuario que seleccionó un bloque, **When** cancela el diálogo de confirmación, **Then** no se crea ninguna reserva.
@@ -99,6 +109,7 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **Sesión expirada a mitad de flujo**: si la sesión expira antes de confirmar, la reserva no se crea y el usuario es redirigido al inicio de sesión.
 - **Doble clic en "Confirmar"**: confirmar dos veces seguidas no debe crear dos reservas; la segunda se trata como cualquier otro intento sobre un bloque ya ocupado y se rechaza por colisión.
 - **Cancelar una reserva que acaba de iniciar**: si el usuario abre el diálogo antes de la hora de inicio y confirma después, la cancelación se rechaza con el mensaje "Esta reserva ya inició y no puede cancelarse".
+- **Bloqueo por intentos fallidos**: el bloqueo de 15 minutos aplica igual a correos registrados y no registrados, para no revelar si un correo existe; no afecta a sesiones ya abiertas de ese usuario.
 - **Datos de registro inválidos**: correo con formato inválido o contraseña que no cumple las reglas mínimas se rechazan con mensajes específicos antes de crear la cuenta.
 
 ## Requirements *(mandatory)*
@@ -111,8 +122,10 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **FR-002**: El sistema MUST rechazar el registro si el correo tiene formato inválido, si ya está registrado (sin distinguir mayúsculas/minúsculas) o si la contraseña tiene menos de 8 caracteres.
 - **FR-003**: El sistema MUST permitir iniciar sesión con correo y contraseña, y cerrar sesión.
 - **FR-004**: Ante credenciales incorrectas, el sistema MUST responder con un mensaje genérico que no revele si el correo existe.
+- **FR-004a**: Tras 5 intentos fallidos consecutivos de inicio de sesión para un mismo correo (exista o no), el sistema MUST bloquear el inicio de sesión de ese correo durante 15 minutos, aun con la contraseña correcta, y responder con el mensaje "Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.". Un inicio de sesión exitoso reinicia el contador; al vencer el bloqueo, el contador vuelve a cero.
 - **FR-005**: El sistema MUST almacenar las contraseñas de forma que no puedan recuperarse en texto plano.
 - **FR-006**: La grilla de disponibilidad, la creación y cancelación de reservas y el panel "Mis Reservas" MUST requerir sesión activa; sin ella, el sistema MUST rechazar la operación como no autenticada y la interfaz MUST redirigir al inicio de sesión.
+- **FR-006a**: La sesión MUST expirar tras 2 horas sin actividad del usuario; cada petición autenticada renueva ese plazo. Una sesión expirada se trata como no autenticada (FR-006).
 - **FR-007**: Un usuario MUST poder ver y cancelar únicamente sus propias reservas; cualquier intento sobre reservas ajenas MUST rechazarse sin alterar datos.
 
 **Canchas y disponibilidad**
@@ -130,7 +143,7 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **FR-015**: Al confirmar, el sistema MUST volver a verificar que el bloque sigue libre y crear la reserva como una sola operación indivisible, de modo que dos reservas vigentes de la misma cancha nunca coincidan en el mismo bloque, ni siquiera ante confirmaciones simultáneas.
 - **FR-016**: Si el bloque ya fue tomado, el sistema MUST rechazar la reserva como conflicto con el mensaje "La cancha ya fue reservada en este horario" y mostrar la disponibilidad actualizada.
 - **FR-017**: El sistema MUST rechazar reservas cuyo bloque ya haya iniciado, validándolo en el servidor y no solo en la interfaz.
-- **FR-018**: Un usuario MUST NOT tener más de 2 reservas activas a la vez, en cualquier combinación de canchas y horarios (consecutivas o no). Una reserva es "activa" desde que se crea hasta que llega su hora de fin, salvo que se cancele. Un intento que supere el máximo MUST rechazarse con un mensaje amigable, validándolo en el servidor y de forma indivisible junto con la creación de la reserva.
+- **FR-018**: Un usuario MUST NOT tener más de 2 reservas activas a la vez, en cualquier combinación de canchas y horarios (consecutivas o no), siempre que no coincidan en fecha y hora (ver FR-027). Una reserva es "activa" desde que se crea hasta que llega su hora de fin, salvo que se cancele. Un intento que supere el máximo MUST rechazarse con un mensaje amigable, validándolo en el servidor y de forma indivisible junto con la creación de la reserva.
 - **FR-019**: Toda validación de entrada (cancha, fecha, hora, pertenencia) MUST hacerse en el servidor; la validación en la interfaz es complementaria.
 - **FR-020**: Los errores MUST mostrarse al usuario como mensajes amigables en español, sin detalles técnicos.
 
@@ -146,11 +159,15 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 
 - **FR-026**: El usuario MUST poder reservar solo dentro de una ventana de 7 días: hoy y los 6 días siguientes (hora de Colombia). El servidor MUST rechazar como petición inválida cualquier reserva fuera de esa ventana, con un mensaje amigable.
 
+**Solapamiento por usuario**
+
+- **FR-027**: Un usuario MUST NOT tener dos reservas activas en la misma fecha y hora de inicio, aunque sean en canchas distintas. El servidor MUST rechazar el intento con el mensaje "Ya tienes una reserva en este horario", validándolo de forma indivisible junto con la creación de la reserva.
+
 ### Key Entities
 
 - **Usuario**: Persona registrada que reserva canchas. Atributos: correo electrónico (único), credencial de contraseña protegida, fecha de registro.
 - **Cancha**: Una de las 5 canchas fijas del club. Atributos: identificador, nombre. Catálogo inmutable.
-- **Reserva**: Ocupación de una cancha durante un bloque de 1 hora por un usuario. Atributos: usuario, cancha, fecha, hora de inicio (en punto; la hora de fin es inicio + 1 h), estado (vigente / cancelada), fecha de creación. Restricciones: no puede haber dos reservas vigentes para la misma cancha, fecha y hora; un usuario no puede tener más de 2 reservas activas.
+- **Reserva**: Ocupación de una cancha durante un bloque de 1 hora por un usuario. Atributos: usuario, cancha, fecha, hora de inicio (en punto; la hora de fin es inicio + 1 h), estado (vigente / cancelada), fecha de creación. Restricciones: no puede haber dos reservas vigentes para la misma cancha, fecha y hora; un usuario no puede tener más de 2 reservas activas ni dos reservas vigentes en la misma fecha y hora (en cualquier cancha).
 - **Bloque horario**: Concepto derivado (no almacenado) que representa una hora entera de un día para una cancha; su estado (Disponible / Reservado / Pasado) se calcula a partir de las reservas y la hora actual.
 
 ## Success Criteria *(mandatory)*
@@ -161,7 +178,7 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - **SC-002**: Un usuario nuevo completa registro y primera reserva en menos de 3 minutos.
 - **SC-003**: Un usuario con sesión activa ve la disponibilidad de una cancha y fecha en menos de 2 segundos tras seleccionarla.
 - **SC-004**: El 90 % de los usuarios de prueba identifica correctamente, en su primer intento, qué bloques están disponibles y cuáles reservados.
-- **SC-005**: El 100 % de los intentos de reservar en el pasado, fuera de la ventana de 7 días, por encima del máximo de 2 reservas activas, sin sesión, sobre canchas inexistentes o sobre reservas ajenas es rechazado sin alterar datos.
+- **SC-005**: El 100 % de los intentos de reservar en el pasado, fuera de la ventana de 7 días, por encima del máximo de 2 reservas activas, en un horario donde el usuario ya tiene otra reserva, sin sesión, con un correo bloqueado por intentos fallidos, sobre canchas inexistentes o sobre reservas ajenas es rechazado sin alterar datos.
 - **SC-006**: Un usuario cancela una reserva futura en menos de 30 segundos, y el bloque aparece como "Disponible" para otros usuarios en su siguiente consulta.
 - **SC-007**: Ningún mensaje de error mostrado al usuario contiene detalles técnicos internos.
 
@@ -172,7 +189,6 @@ Un usuario con sesión activa abre su panel "Mis Reservas", donde ve sus reserva
 - Sin sesión, una persona puede ver como máximo el nombre de las 5 canchas y las pantallas de registro/inicio de sesión; la grilla de disponibilidad requiere sesión.
 - Un bloque se considera "pasado" en cuanto llega su hora de inicio; no se puede reservar ni cancelar un bloque en curso.
 - No hay verificación de correo ni recuperación de contraseña en esta iteración (no hay notificaciones externas).
-- La sesión permanece activa mientras el usuario la use y expira tras un periodo razonable de inactividad; la duración exacta se define en el plan.
 - Las reservas canceladas no se muestran en el historial; el historial solo contiene reservas que llegaron a realizarse.
 - El pago se gestiona presencialmente en el club; no se registra estado de pago.
 - Fuera de alcance: pasarela de pagos, panel de administración de canchas, notificaciones (correo, SMS, WhatsApp) y reservas de más de 1 hora en una sola acción.
